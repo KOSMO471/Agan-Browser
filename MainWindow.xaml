@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Ağan" Height="820" Width="1440"
+        Icon="/app.ico"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource ForegroundBrush}"
         PreviewKeyDown="Window_PreviewKeyDown"
@@ -184,7 +185,6 @@
                         <Button Content="🛠️ Kevora Tools" Click="OpenKevoraTools_Click" Margin="0,4,0,8" FontWeight="Bold"/>
                         <Button Content="🔄 Güncelle" Click="UpdateBtn_Click" FontWeight="Bold" Margin="0,8,0,8"/>
 
-                        
                         <TextBlock Text="Kaydet" FontWeight="Bold" Margin="2,12,2,4" FontSize="14"/>
                         <Button Content="PDF Kaydet" Click="SavePdf_Click"/>
                         <Button Content="HTML Kaydet" Click="SaveHtml_Click"/>
