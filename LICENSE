@@ -1,21 +1,34 @@
-MIT License
+AĞANBROWSER KULLANICI VE HİZMET POLİTİKALARI
 
-Copyright (c) 2026 Mehmet Fatih
+AğanBrowser'ı kullanmadan önce lütfen bu politikaları okuyun. Bu uygulamayı kurarak ve kullanarak aşağıdaki şartları kabul etmiş sayılırsınız.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. GİZLİLİK POLİTİKASI
+- Veri Toplamıyoruz: AğanBrowser hiçbir kişisel verinizi, çerez geçmişinizi veya telemetri verinizi sunucularımıza göndermez.
+- Yerel Yapay Zeka: Tüm AI sorguları cihazınızda çalışan Ollama sunucusuna gider. İnternet olmasa dahi çalışır. Hiçbir AI şirketine veriniz gitmez.
+- Üçüncü Taraf Bağlantıları: Google'da arama yaparsanız sorgunuz Google'a gider. Ziyaret ettiğiniz web siteleri kendi veri toplama politikalarına tabidir. (Bu tarayıcının değil, internetin doğasıdır).
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+2. KULLANIM ŞARTLARI
+- "Olduğu Gibi" (As-Is): Bu yazılım MIT lisansı ile ücretsiz sunulmaktadır. Hatalardan, veri kayıplarından veya kötüye kullanımdan geliştirici sorumlu tutulamaz.
+- Kötüye Kullanım: Yasa dışı faaliyetler, zararlı yazılım dağıtımı veya başkalarının gizliliğini ihlal etmek için kullanılamaz.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+3. AÇIK KAYNAK VE KATKI
+- Bu proje MIT lisansı ile açık kaynaklıdır. Dilediğiniz gibi inceleyebilir, değiştirebilir ve dağıtabilirsiniz.
+- Kullandığımız üçüncü taraf bileşenler (WebView2, Ollama, EasyList) kendi açık kaynak lisanslarına tabidir.
+
+4. İLETİŞİM VE DESTEK
+- Herhangi bir hata, öneri veya güvenlik açığı bildirimi için bize ulaşabilirsiniz:
+- E-posta: mehmet.fatih.yildirimm@gmail.com
+- GitHub Issues: https://github.com/KOSMO471/Agan-Browser/issues
+
+-------------------------------------------------------------------------------
+
+MIT LİSANSI (MIT LICENSE)
+
+Copyright (c) 2026 Mehmet Fatih Yıldırım
+
+Bu yazılımın ve ilgili belgelerin kopyalarını elde eden herkese, aşağıdaki koşullar altında, ücretsiz olarak işlem yapma izni verilir:
+- Yazılımı kullanma, kopyalama, değiştirme, birleştirme, yayınlama, dağıtma, alt lisanslama ve/veya yazılımın kopyalarını satma hakkı dahil olmak üzere, herhangi bir kısıtlama olmaksızın.
+
+Yukarıdaki telif hakkı bildirimi ve bu izin bildirimi, yazılımın tüm kopyalarına veya önemli kısımlarına dahil edilmelidir.
+
+YAZILIM "OLDUĞU GİBİ" SUNULMAKTADIR; TİCARETE ELVERİŞLİLİK, BELİRLİ BİR AMACA UYGUNLUK VE İHLAL OLMAMASI GARANTİLERİ DAHİL ANCAK BUNLARLA SINIRLI OLMAKSIZIN, AÇIK VEYA ZIMNİ HİÇBİR GARANTİ VERİLMEZ. YAZARLAR VEYA TELİF HAKKI SAHİPLERİ, SÖZLEŞME, HAKSIZ FİİL VEYA BAŞKA BİR ŞEKİLDE, YAZILIMDAN VEYA YAZILIMIN KULLANIMINDAN VEYA DİĞER İŞLEMLERDEN KAYNAKLANAN VEYA BUNLARLA İLGİLİ HERHANGİ BİR İDDİA, ZARAR VEYA DİĞER YÜKÜMLÜLÜK İÇİN SORUMLU TUTULAMAZ.
