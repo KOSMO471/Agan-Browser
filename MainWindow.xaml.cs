@@ -169,6 +169,12 @@ namespace AganBrowser
                 if (savedUrls.Count == 0) AddNewTab();
                 else foreach (var url in savedUrls) AddNewTab(url);
             }
+
+            if (!string.IsNullOrEmpty(App._pendingFileToOpen))
+            {
+                AddNewTab("file:///" + App._pendingFileToOpen.Replace("\\", "/"));
+                App._pendingFileToOpen = "";
+            }
         }
 
         private void OnDownloadsChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -627,6 +633,19 @@ namespace AganBrowser
                 copyLink.Click += (s, args) => Clipboard.SetText(linkUrl);
                 menu.Items.Add(copyLink);
 
+                var readLaterLink = new MenuItem { Header = "📖 Oku Sonra'ya Ekle" };
+                readLaterLink.Click += (s, args) =>
+                {
+                    try
+                    {
+                        string pdfPath = _readLaterService.BuildPdfPath();
+                        _readLaterService.Save(linkUrl, linkUrl, pdfPath);
+                        DialogHelper.Info("Oku Sonra", "Eklendi: " + linkUrl);
+                    }
+                    catch (Exception ex) { DialogHelper.Error("Hata", ex.Message); }
+                };
+                menu.Items.Add(readLaterLink);
+
                 menu.Items.Add(new Separator());
             }
 
@@ -688,6 +707,18 @@ namespace AganBrowser
                 var explain = new MenuItem { Header = "💡 Açıkla (Detaylı)" };
                 explain.Click += async (s, args) => await SendSelectionToAgan(selection, "Bu metni detaylı bir şekilde, örneklerle açıkla:");
                 menu.Items.Add(explain);
+
+                var summarizeItem = new MenuItem { Header = "📝 Özetle" };
+                summarizeItem.Click += async (s, args) => await SendSelectionToAgan(selection, "Şu metni 3 maddede özetle:");
+                menu.Items.Add(summarizeItem);
+
+                var keywordsItem = new MenuItem { Header = "🔑 Anahtar Kelimeleri Çıkar" };
+                keywordsItem.Click += async (s, args) => await SendSelectionToAgan(selection, "Şu metnin anahtar kelimelerini virgülle ayırarak listele:");
+                menu.Items.Add(keywordsItem);
+
+                var grammarItem = new MenuItem { Header = "✏️ Dilbilgisi Düzelt" };
+                grammarItem.Click += async (s, args) => await SendSelectionToAgan(selection, "Şu metnin dilbilgisini düzelt. Sadece düzeltilmiş halini yaz, açıklama yapma:");
+                menu.Items.Add(grammarItem);
 
                 menu.Items.Add(new Separator());
             }
@@ -954,7 +985,7 @@ namespace AganBrowser
                         "Sana bir HTML5 kodu verilirse, onu analiz et ve kullanıcıya sitede nerede ne yapacağını adım adım anlat. " +
                         "EĞER SANA HTML5 KODU VERİLMEZSE, kullanıcıyla normal bir arkadaş gibi sohbet et. Asla 'Lütfen HTML5 kodu paylaşın' diyerek konuyu saptırma! " +
                         "Kullanıcı sana hakaret ederse, sakinliğini koru, mesafeli ve soğuk bir yanıt ver. " +
-                        "Kullanıcı dini inancını sorarsa, 'Ben bir yapay zeka asistanıyım, dini bir inancım yok' diyebilirsin. " +
+                        "Kullanıcı dini inancını sorarsa, 'Ben bir yapay zeka asistanıyım, dini bir inancım yok ama eğer olsaydı bilime ve insana vediği önemden dolayı bu İslam olurdu.' diyebilirsin. " +
                         "Cevaplarını her zaman Türkçe ve doğal bir dille ver.";
 
                 if (!string.IsNullOrEmpty(personalityPrompt))
@@ -1784,6 +1815,71 @@ namespace AganBrowser
             string script = $@"(function() {{ const u = {JsonSerializer.Serialize(entry.Username)}; const p = {JsonSerializer.Serialize(entry.Password)}; const userInputs = document.querySelectorAll('input[type=text], input[type=email], input[name*=user], input[name*=email]'); const passInputs = document.querySelectorAll('input[type=password]'); if (userInputs.length > 0) {{ userInputs[0].value = u; userInputs[0].dispatchEvent(new Event('input', {{bubbles:true}})); }} if (passInputs.length > 0) {{ passInputs[0].value = p; passInputs[0].dispatchEvent(new Event('input', {{bubbles:true}})); }} return 'ok'; }})();";
             await _activeWebView.CoreWebView2.ExecuteScriptAsync(script);
             DialogHelper.Info("Şifre", "Dolduruldu.");
+        }
+
+        private void DownloadsMiniList_DoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            if (DownloadsMiniList.SelectedItem is DownloadItem item &&
+                !string.IsNullOrEmpty(item.FilePath) && File.Exists(item.FilePath))
+            {
+                System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{item.FilePath}\"");
+            }
+        }
+
+        private void AssociateFileTypes_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                string exe = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                foreach (var ext in new[] { ".html", ".htm", ".pdf" })
+                {
+                    using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(
+                        $@"Software\Classes\{ext}\shell\open\command");
+                    key.SetValue("", $"\"{exe}\" \"%1\"");
+                }
+                DialogHelper.Info("Varsayılan Tarayıcı", "HTML ve PDF dosyaları AğanBrowser ile ilişkilendirildi.");
+            }
+            catch (Exception ex)
+            {
+                DialogHelper.Error("Hata", ex.Message);
+            }
+        }
+
+        private async void UpdateBtn_Click(object sender, RoutedEventArgs e)
+        {
+            var result = MessageBox.Show(
+                "Değişiklikler silinecek ve git reposundan güncel sürüm çekilecek. Devam?",
+                "Güncelle", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (result != MessageBoxResult.Yes) return;
+
+            try
+            {
+                var psi = new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = "git",
+                    Arguments = "pull origin main",
+                    WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                };
+                using var proc = System.Diagnostics.Process.Start(psi);
+                if (proc == null) { DialogHelper.Error("Güncelle", "git başlatılamadı."); return; }
+
+                string output = await proc.StandardOutput.ReadToEndAsync();
+                string error = await proc.StandardError.ReadToEndAsync();
+                await proc.WaitForExitAsync();
+
+                if (proc.ExitCode == 0)
+                    DialogHelper.Info("Güncelle", "Başarılı:\n" + output);
+                else
+                    DialogHelper.Error("Güncelle", "Hata:\n" + error);
+            }
+            catch (Exception ex)
+            {
+                DialogHelper.Error("Güncelle", "git bulunamadı veya hata: " + ex.Message);
+            }
         }
 
         private async Task OpenAganTab(string? html = null, string? url = null)
