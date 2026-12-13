@@ -182,6 +182,8 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="8">
                         <Button Content="🛠️ Kevora Tools" Click="OpenKevoraTools_Click" Margin="0,4,0,8" FontWeight="Bold"/>
+                        <Button Content="🔄 Güncelle" Click="UpdateBtn_Click" FontWeight="Bold" Margin="0,8,0,8"/>
+
                         
                         <TextBlock Text="Kaydet" FontWeight="Bold" Margin="2,12,2,4" FontSize="14"/>
                         <Button Content="PDF Kaydet" Click="SavePdf_Click"/>
@@ -246,18 +248,23 @@
                         <ComboBox x:Name="ModelComboBox" Margin="0,0,0,8" SelectionChanged="ModelComboBox_SelectionChanged"/>
 
                         <TextBlock Text="İndirmeler" FontWeight="Bold" Margin="0,8,0,2"/>
-                        <ListBox x:Name="DownloadsMiniList" MaxHeight="160" Margin="0,0,0,4">
+                        <ListBox x:Name="DownloadsMiniList" MaxHeight="160" Margin="0,0,0,4"
+                                 MouseDoubleClick="DownloadsMiniList_DoubleClick">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Margin="2">
                                         <TextBlock Text="{Binding FileName}" FontSize="12" TextTrimming="CharacterEllipsis"/>
                                         <ProgressBar Height="6" Maximum="100" Value="{Binding Progress}" Margin="0,2"/>
                                         <TextBlock Text="{Binding Status}" FontSize="10" Foreground="{DynamicResource MutedForegroundBrush}"/>
+                                        <TextBlock Text="{Binding FilePath}" FontSize="9" Foreground="Gray"
+                                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding FilePath}"/>
                                     </StackPanel>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
                         <Button Content="Tüm İndirmeleri Gör" Click="Downloads_Click" Margin="0,0,0,8"/>
+
+                        <Button Content="🌐 Varsayılan Tarayıcı Yap" Click="AssociateFileTypes_Click" Margin="0,8,0,8"/>
 
                         <Button Content="🔍 Sayfayı İncele (DevTools)" Click="OpenDevTools_Click" FontWeight="Bold" Margin="0,8,0,8"/>
 
@@ -298,9 +305,9 @@
                             <Button Content="Sil" Click="DeleteBookmark_Click"/>
                         </StackPanel>
 
-                        <TextBlock Text="Geçmiş" FontWeight="Bold" Margin="0,8,0,2"/>
+                        <TextBlock Text="Son Girilen Yerler" FontWeight="Bold" Margin="0,8,0,2"/>
                         <ListBox x:Name="HistoryList" MaxHeight="140" Margin="0,0,0,4" MouseDoubleClick="HistoryList_DoubleClick"/>
-                        <Button Content="Geçmişi Temizle" Click="ClearHistory_Click" Margin="0,0,0,8"/>
+                        <Button Content="Son Girilen Yerleri Temizle" Click="ClearHistory_Click" Margin="0,0,0,8"/>
 
                         <TextBlock x:Name="TabsMiniHeader" Text="Sekmeler" FontWeight="Bold" Margin="0,8,0,2"/>
                         <ListBox x:Name="TabsMiniList" MaxHeight="160" Margin="0,0,0,8" SelectionChanged="TabsMiniList_SelectionChanged"/>
