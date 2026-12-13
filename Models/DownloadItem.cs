@@ -1,3 +1,4 @@
+using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
@@ -8,6 +9,8 @@ namespace AganBrowser.Models
         public string FileName { get; set; } = "";
         public string FullPath { get; set; } = "";
         public long TotalBytes { get; set; }
+        public string FilePath { get; set; } = "";
+        public DateTime DownloadedAt { get; set; }
 
         private double _progress;
         public double Progress
