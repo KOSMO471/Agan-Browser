@@ -17,20 +17,6 @@
             overflow: hidden;
             position: relative;
         }
-        body::before {
-            content: "";
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: repeating-linear-gradient(
-                0deg,
-                transparent,
-                transparent 2px,
-                rgba(157, 78, 221, 0.03) 2px,
-                rgba(157, 78, 221, 0.03) 4px
-            );
-            pointer-events: none;
-            z-index: 1;
-        }
         .content {
             position: relative;
             z-index: 2;
@@ -44,12 +30,6 @@
         .glasses {
             font-size: 100px;
             margin-bottom: 20px;
-            filter: drop-shadow(0 0 30px rgba(157, 78, 221, 0.6));
-            animation: pulse 3s ease-in-out infinite;
-        }
-        @keyframes pulse {
-            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 30px rgba(157, 78, 221, 0.6)); }
-            50% { transform: scale(1.05); filter: drop-shadow(0 0 50px rgba(199, 125, 255, 0.9)); }
         }
         h1 {
             font-size: 42px;
@@ -120,48 +100,86 @@
             box-shadow: 0 0 20px rgba(157, 78, 221, 0.3);
         }
         #searchBox::placeholder { color: var(--muted); }
-        .badge {
+        .tor-panel {
             position: fixed;
             top: 20px;
-            right: 20px;
+            left: 20px;
             z-index: 10;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            backdrop-filter: blur(10px);
+            min-width: 220px;
+        }
+        .tor-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+        }
+        .tor-btn {
             background: rgba(157, 78, 221, 0.15);
             border: 1px solid var(--accent);
             color: var(--accent2);
-            padding: 8px 16px;
-            border-radius: 20px;
+            padding: 6px 12px;
+            border-radius: 8px;
             font-size: 12px;
+            cursor: pointer;
             font-weight: 600;
-            letter-spacing: 1px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            backdrop-filter: blur(10px);
+            transition: background 0.2s;
+            flex: 1;
         }
-        .badge::before {
-            content: "";
-            width: 8px;
-            height: 8px;
-            background: var(--accent2);
-            border-radius: 50%;
-            animation: blink 1.5s infinite;
+        .tor-btn:hover { background: rgba(157, 78, 221, 0.3); }
+        .tor-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .tor-port-select {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 5px 8px;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+            outline: none;
         }
-        @keyframes blink {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.3; }
+        .tor-status {
+            font-size: 11px;
+            color: var(--muted);
+            text-align: center;
+            padding-top: 4px;
+            border-top: 1px solid var(--border);
         }
+        .tor-status.acik { color: #4ADE80; font-weight: 600; }
+        .tor-status.kapali { color: var(--muted); }
+        .tor-status.baglaniyor { color: #FBBF24; font-weight: 600; }
+        .tor-status.kesildi { color: #F87171; font-weight: 600; }
     </style>
 </head>
 <body>
-    <div class="badge">GİZLİ MOD AKTİF</div>
-    
+    <div class="tor-panel">
+        <div class="tor-row">
+            <button id="torBtn" class="tor-btn">🧅 Tor: Kapalı</button>
+        </div>
+        <div class="tor-row">
+            <span style="font-size:11px;color:var(--muted);">Port:</span>
+            <select id="torPort" class="tor-port-select">
+                <option value="9050">9050 (Bağımsız Tor)</option>
+                <option value="9150">9150 (Tor Browser)</option>
+            </select>
+        </div>
+        <div id="torStatus" class="tor-status kapali">Tor kapalı</div>
+    </div>
+
     <div class="content">
         <div class="glasses">🕶️</div>
         <h1>Gizli <span>Mod</span></h1>
         <p class="subtitle">
             Bu sekmede yaptığın her şey iz bırakmadan silinir. Tarayıcı geçmişi, çerezler ve form verileri kaydedilmez.
         </p>
-        
+
         <div class="features">
             <div class="feature">
                 <span class="feature-icon">🚫</span>
@@ -181,7 +199,7 @@
                 <span class="feature-icon">👁️</span>
                 <div class="feature-text">
                     <span class="feature-title">İz Bırakmaz</span>
-                    <span class="feature-desc">Bu cihazda iz kalmaz</span>
+                    <span class="feature-desc">Bu cihazda iz kalmaz (bilgisayarın içindeki temp klasörünü kullanır)</span>
                 </div>
             </div>
             <div class="feature">
@@ -192,16 +210,98 @@
                 </div>
             </div>
         </div>
-        
+
         <input id="searchBox" type="text" placeholder="Gizli modda ara veya URL gir..." autofocus>
     </div>
-    
+
     <script>
         document.getElementById('searchBox').addEventListener('keydown', function(e) {
             if (e.key === 'Enter' && this.value.trim() !== '') {
                 window.chrome.webview.postMessage('navigate:' + this.value.trim());
             }
         });
+
+        const torBtn = document.getElementById('torBtn');
+        const torPort = document.getElementById('torPort');
+        const torStatus = document.getElementById('torStatus');
+
+        function applyTorStatus(d) {
+            const state = d.state || 'Kapali';
+            const port = d.port || 9050;
+
+            if (String(torPort.value) !== String(port)) {
+                torPort.value = String(port);
+            }
+
+            torStatus.classList.remove('acik', 'kapali', 'baglaniyor', 'kesildi');
+
+            switch (state) {
+                case 'Acik':
+                    torBtn.textContent = '🧅 Tor: Açık';
+                    torBtn.disabled = false;
+                    torStatus.textContent = 'Tor bağlı — trafiğiniz Tor üzerinden geçiyor';
+                    torStatus.classList.add('acik');
+                    break;
+                case 'YenidenKuruldu':
+                    torBtn.textContent = '🧅 Tor: Açık';
+                    torBtn.disabled = false;
+                    torStatus.textContent = 'Tor bağlantısı yeniden kuruldu';
+                    torStatus.classList.add('acik');
+                    break;
+                case 'Baglaniyor':
+                    torBtn.textContent = '🧅 Tor: Bağlanıyor...';
+                    torBtn.disabled = true;
+                    torStatus.textContent = 'Tor ağına bağlanılıyor...';
+                    torStatus.classList.add('baglaniyor');
+                    break;
+                case 'YenidenBaglaniyor':
+                    torBtn.textContent = '🧅 Tor: Yeniden Bağlanılıyor...';
+                    torBtn.disabled = true;
+                    torStatus.textContent = 'Yeni porta bağlanılıyor...';
+                    torStatus.classList.add('baglaniyor');
+                    break;
+                case 'BaglantiKesiliyor':
+                    torBtn.textContent = '🧅 Tor: Bağlantı Kesiliyor...';
+                    torBtn.disabled = true;
+                    torStatus.textContent = 'Bağlantı kesiliyor...';
+                    torStatus.classList.add('baglaniyor');
+                    break;
+                case 'BaglantiKesildi':
+                    torBtn.textContent = '🧅 Tor: Kapalı';
+                    torBtn.disabled = false;
+                    torStatus.textContent = 'Tor bağlantısı kesildi';
+                    torStatus.classList.add('kesildi');
+                    break;
+                default:
+                    torBtn.textContent = '🧅 Tor: Kapalı';
+                    torBtn.disabled = false;
+                    torStatus.textContent = 'Tor kapalı';
+                    torStatus.classList.add('kapali');
+                    break;
+            }
+        }
+
+        torBtn.addEventListener('click', function () {
+            const isActive = torStatus.classList.contains('acik');
+            if (isActive) {
+                window.chrome.webview.postMessage('tor-disable');
+            } else {
+                window.chrome.webview.postMessage('tor-enable');
+            }
+        });
+
+        torPort.addEventListener('change', function () {
+            window.chrome.webview.postMessage('tor-set-port:' + this.value);
+        });
+
+        window.chrome.webview.addEventListener('message', function (e) {
+            const d = e.data;
+            if (d && d.type === 'tor-status') {
+                applyTorStatus(d);
+            }
+        });
+
+        window.chrome.webview.postMessage('tor-status-request');
     </script>
 </body>
 </html>
