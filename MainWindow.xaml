@@ -149,14 +149,11 @@
                     <Button Content="+ Sekme" Click="NewTab_Click" ToolTip="Yeni Sekme"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button Content="🧠 Kişilik" Click="OpenPersonality_Click" ToolTip="Ağan'ın Kişiliğini Ayarla"/>
                     <Button Content="🕶️ Gizli" Click="OpenIncognito_Click" ToolTip="Gizli Modda Yeni Sekme"/>
-                    <Button Content="🤖 Özetle" Click="SummarizePage_Click" ToolTip="Sayfayı Ağan'a özetlet"/>
                     <Button x:Name="AdBlockToggle" Content="Reklam: AÇIK" Click="AdBlock_Click" ToolTip="Reklam Engelleyici"/>
                     <Button x:Name="WhitelistToggleBtn" Content="🛡️ Muaf Tut" Click="WhitelistToggle_Click" ToolTip="Bu sitede reklam engelleyiciyi kapat"/>
                     <Button Content="Şifreler" Click="Passwords_Click"/>
                     <Button Content="Uzantılar" Click="Extensions_Click"/>
-                    <Button Content="Tema ▾" Click="ThemeMenu_Click" ToolTip="Tema Ayarları"/>
                     <Button Content="Sol Panel" Click="ToggleLeftPanel_Click" ToolTip="Sol Paneli Aç/Kapat"/>
                     <Button Content="Sağ Panel" Click="ToggleRightPanel_Click" ToolTip="Sağ Paneli Aç/Kapat"/>
                 </StackPanel>
@@ -184,6 +181,24 @@
                     <StackPanel Margin="8">
                         <Button Content="🛠️ Kevora Tools" Click="OpenKevoraTools_Click" Margin="0,4,0,8" FontWeight="Bold"/>
                         <Button Content="🔄 Güncelle" Click="UpdateBtn_Click" FontWeight="Bold" Margin="0,8,0,8"/>
+
+                        <TextBlock Text="🎨 Tema" FontWeight="Bold" Margin="2,12,2,4" FontSize="14"/>
+                        <Button Content="🌙 Koyu (Dark)" Click="ThemeDark_Click" FontSize="11"/>
+                        <Button Content="🧛 Dracula" Click="ThemeDracula_Click" FontSize="11"/>
+                        <Button Content="❄️ Nord" Click="ThemeNord_Click" FontSize="11"/>
+                        <Button Content="☀️ Açık (Light)" Click="ThemeLight_Click" FontSize="11"/>
+                        <Button Content="📜 Sepya" Click="ThemeSepia_Click" FontSize="11"/>
+
+                        <TextBlock Text="⌨️ Kısayollar" FontWeight="Bold" Margin="2,12,2,4" FontSize="14"/>
+                        <StackPanel Margin="4,0,4,8">
+                            <TextBlock Text="Ctrl+Tab  →  Sekmeler arası geçiş" FontSize="11" Margin="0,2"/>
+                            <TextBlock Text="Ctrl+N  →  Yeni sekme" FontSize="11" Margin="0,2"/>
+                            <TextBlock Text="Ctrl+K  →  Sekme kapa" FontSize="11" Margin="0,2"/>
+                            <TextBlock Text="Ctrl+Shift+N  →  Gizli sekme" FontSize="11" Margin="0,2"/>
+                            <TextBlock Text="Ctrl+Sağ/Sol Ok  →  Panel aç/kapa" FontSize="11" Margin="0,2"/>
+                            <TextBlock Text="F5 / Ctrl+R  →  Yenile" FontSize="11" Margin="0,2"/>
+                            <TextBlock Text="Ctrl+L  →  Adres çubuğu" FontSize="11" Margin="0,2"/>
+                        </StackPanel>
 
                         <TextBlock Text="Kaydet" FontWeight="Bold" Margin="2,12,2,4" FontSize="14"/>
                         <Button Content="PDF Kaydet" Click="SavePdf_Click"/>
@@ -247,6 +262,9 @@
                         <TextBlock Text="Model" FontWeight="Bold" Margin="0,8,0,2"/>
                         <ComboBox x:Name="ModelComboBox" Margin="0,0,0,8" SelectionChanged="ModelComboBox_SelectionChanged"/>
 
+                        <TextBlock Text="Arama Motoru" FontWeight="Bold" Margin="0,8,0,2"/>
+                        <ComboBox x:Name="SearchEngineComboBox" Margin="0,0,0,8" SelectionChanged="SearchEngineComboBox_SelectionChanged"/>
+
                         <TextBlock Text="İndirmeler" FontWeight="Bold" Margin="0,8,0,2"/>
                         <ListBox x:Name="DownloadsMiniList" MaxHeight="160" Margin="0,0,0,4"
                                  MouseDoubleClick="DownloadsMiniList_DoubleClick">
@@ -266,20 +284,14 @@
 
                         <Button Content="🌐 Varsayılan Tarayıcı Yap" Click="AssociateFileTypes_Click" Margin="0,8,0,8"/>
 
-                        <Button Content="🔍 Sayfayı İncele (DevTools)" Click="OpenDevTools_Click" FontWeight="Bold" Margin="0,8,0,8"/>
-
                         <Button Content="🤖 Ağan ile Konuş" Click="OpenAganMini_Click" FontWeight="Bold" Margin="0,8,0,8"
                                 Background="{DynamicResource AccentBrush}" Foreground="White"/>
-
-                        <TextBlock Text="Sayfa Bilgisi" FontWeight="Bold" Margin="0,8,0,2"/>
-                        <TextBlock x:Name="PageInfoText" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedForegroundBrush}" Margin="0,0,0,4"/>
-                        <TextBlock x:Name="ContextSizeText" FontSize="11" Foreground="{DynamicResource MutedForegroundBrush}" Margin="0,0,0,8"/>
 
                         <Border Background="{DynamicResource BarBrush}" CornerRadius="8" Padding="10" Margin="0,8,0,8">
                             <StackPanel>
                                 <TextBlock Text="🛡️ Reklam ve İzleyici Raporu" FontWeight="Bold" Margin="0,0,0,5"/>
                                 <TextBlock x:Name="AdBlockStatsText" Text="Bugün 0 istek engellendi." FontSize="12" Foreground="{DynamicResource MutedForegroundBrush}" Margin="0,0,0,8"/>
-                                
+
                                 <ListBox x:Name="BlockedListBox" MaxHeight="150" Background="Transparent" BorderThickness="0" FontSize="11">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
@@ -309,24 +321,23 @@
                         <ListBox x:Name="HistoryList" MaxHeight="140" Margin="0,0,0,4" MouseDoubleClick="HistoryList_DoubleClick"/>
                         <Button Content="Son Girilen Yerleri Temizle" Click="ClearHistory_Click" Margin="0,0,0,8"/>
 
-                        <TextBlock x:Name="TabsMiniHeader" Text="Sekmeler" FontWeight="Bold" Margin="0,8,0,2"/>
-                        <ListBox x:Name="TabsMiniList" MaxHeight="160" Margin="0,0,0,8" SelectionChanged="TabsMiniList_SelectionChanged"/>
-
                     </StackPanel>
                 </ScrollViewer>
             </Border>
         </Grid>
-        
+
         <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
             <Grid Margin="6,2">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="StatusText" Grid.Column="0" Text="Hazır" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource MutedForegroundBrush}"/>
-                <TextBlock x:Name="ZoomText" Grid.Column="1" Text="100%" VerticalAlignment="Center" Margin="10,0" FontSize="11" Foreground="{DynamicResource MutedForegroundBrush}"/>
-                <TextBlock x:Name="AdBlockStatus" Grid.Column="2" Text="Engellenen: 0" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource MutedForegroundBrush}"/>
+                <TextBlock x:Name="TorStatusText" Grid.Column="1" Text="" VerticalAlignment="Center" Margin="10,0,0,0" FontSize="11" Foreground="{DynamicResource MutedForegroundBrush}"/>
+                <TextBlock x:Name="ZoomText" Grid.Column="2" Text="100%" VerticalAlignment="Center" Margin="10,0" FontSize="11" Foreground="{DynamicResource MutedForegroundBrush}"/>
+                <TextBlock x:Name="AdBlockStatus" Grid.Column="3" Text="Engellenen: 0" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource MutedForegroundBrush}"/>
             </Grid>
         </Border>
     </Grid>
