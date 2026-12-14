@@ -3,27 +3,294 @@
 <head>
     <meta charset="utf-8">
     <style>
-        body { margin: 0; font-family: 'Segoe UI', sans-serif; background: #0F0F14; color: #fff; display: flex; align-items: center; justify-content: center; height: 100vh; text-align: center; }
-        .container { max-width: 600px; padding: 40px; background: #1A1A22; border-radius: 16px; border: 1px solid #2A2A35; }
-        h1 { font-size: 32px; margin-bottom: 20px; background: linear-gradient(135deg, #6366F1, #A78BFA); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        p { font-size: 16px; line-height: 1.6; color: #8A8A95; margin-bottom: 15px; }
-        ul { text-align: left; display: inline-block; margin-bottom: 30px; color: #D0D0D0; }
-        li { margin-bottom: 10px; }
-        button { padding: 12px 30px; font-size: 16px; background: #6366F1; color: white; border: none; border-radius: 24px; cursor: pointer; transition: 0.2s; }
-        button:hover { background: #818CF8; }
+        :root {
+            --bg: #0F0F14;
+            --surface: #1A1A22;
+            --text: #FFFFFF;
+            --muted: #8A8A95;
+            --accent: #6366F1;
+            --accent2: #A78BFA;
+            --border: #2A2A35;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px 20px;
+            overflow-y: auto;
+        }
+        .container {
+            max-width: 720px;
+            width: 100%;
+            background: var(--surface);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            padding: 36px 40px;
+        }
+        .step { display: none; }
+        .step.active { display: block; }
+        h1 {
+            font-size: 28px;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        h2 { font-size: 22px; margin-bottom: 14px; color: var(--text); }
+        p { font-size: 15px; line-height: 1.6; color: var(--muted); margin-bottom: 14px; }
+        ul { text-align: left; color: #D0D0D0; margin: 12px 0 18px 20px; }
+        li { margin-bottom: 8px; font-size: 14px; line-height: 1.5; }
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 12px;
+            margin: 16px 0 24px;
+        }
+        .card {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+        }
+        .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+        .card.selected { border-color: var(--accent); background: rgba(99, 102, 241, 0.1); }
+        .card-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+        .card-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
+        .theme-swatches { display: flex; gap: 4px; margin-top: 10px; }
+        .swatch { width: 22px; height: 22px; border-radius: 4px; border: 1px solid var(--border); }
+        .shortcut-grid {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 10px 18px;
+            margin: 16px 0 24px;
+            font-size: 13px;
+        }
+        .shortcut-key {
+            font-family: 'Consolas', monospace;
+            background: var(--bg);
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            color: var(--accent2);
+            white-space: nowrap;
+        }
+        .shortcut-desc { color: #D0D0D0; align-self: center; }
+        .nav {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 28px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+        }
+        button {
+            padding: 10px 24px;
+            font-size: 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            border: none;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-primary:hover { background: var(--accent2); }
+        .btn-secondary { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+        .btn-secondary:hover { color: var(--text); border-color: var(--accent); }
+        .step-indicator {
+            font-size: 12px;
+            color: var(--muted);
+            text-align: center;
+            margin-bottom: 12px;
+        }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>Merhaba, Ben Ağan 👋</h1>
-        <p>Senin yerel yapay zeka asistanın ve yeni tarayıcın. Hiçbir verin buluta gitmez.</p>
-        <ul>
-            <li>🤖 <b>Yapay Zeka:</b> Sağ alttaki "Ağan ile Konuş" butonuyla benimle sohbet et.</li>
-            <li>🛡️ <b>Gizlilik:</b> Reklamlar ve izleyiciler arka planda otomatik engellenir.</li>
-            <li>🖱️ <b>Akıllı Sağ Tık:</b> Metinleri seçip bana sorabilir veya çevirtebilirsin.</li>
-        </ul>
-        <br>
-        <button onclick="window.chrome.webview.postMessage('onboarding-done')">Harika, Başlayalım!</button>
+        <div class="step-indicator" id="stepIndicator">Adım 1 / 7</div>
+
+        <div class="step active" id="step1">
+            <h1>Merhaba, Ben Ağan 👋</h1>
+            <p>AğanBrowser'a hoş geldiniz! Yerel yapay zeka destekli, gizlilik odaklı Türk tarayıcısı. Başlamadan önce birkaç şeyi ayarlayalım.</p>
+            <p>Bu kısa tur 1-2 dakika sürer.</p>
+        </div>
+
+        <div class="step" id="step2">
+            <h2>⚖️ Yasal Uyarılar</h2>
+            <ul>
+                <li>Bu uygulama <b>bağımsız bir açık kaynak projedir</b>. Google, TÜBİTAK, Microsoft veya başka bir firma/kurum ile ortak veya iş birliği içerisinde değildir.</li>
+                <li>Yapay zeka sorgularınız cihazınızda çalışan Ollama sunucusuna gider, hiçbir veri buluta gönderilmez.</li>
+                <li>Tor desteği yalnızca yerel SOCKS5 proxy'ye bağlanma aracıdır; uygulama Tor hizmeti sunmaz, Tor kullanımı tamamen kullanıcı sorumluluğundadır.</li>
+                <li>Bu yazılım "olduğu gibi" sunulmaktadır, hatalardan veya veri kayıplarından geliştirici sorumlu tutulamaz.</li>
+                <li>Gizli mod cihazınızda iz bırakmaz (geçmiş, çerez vb. silinir) ancak İnternet Servis Sağlayıcınız (ISS) veya hedef sunucular ağınızı izleyebilir.</li>
+            </ul>
+        </div>
+
+        <div class="step" id="step3">
+            <h2>🎨 Tema Seçimi</h2>
+            <p>Tarayıcının görünümünü seçin. Daha sonra sol panelden değiştirebilirsiniz.</p>
+            <div class="cards" id="themeCards">
+                <div class="card" data-theme="Dark">
+                    <div class="card-title">🌙 Dark</div>
+                    <div class="card-desc">Klasik koyu tema</div>
+                    <div class="theme-swatches">
+                        <div class="swatch" style="background:#1A1A1A"></div>
+                        <div class="swatch" style="background:#2D2D30"></div>
+                        <div class="swatch" style="background:#1177BB"></div>
+                    </div>
+                </div>
+                <div class="card" data-theme="Dracula">
+                    <div class="card-title">🧛 Dracula</div>
+                    <div class="card-desc">Mor-pembe tonlar</div>
+                    <div class="theme-swatches">
+                        <div class="swatch" style="background:#282A36"></div>
+                        <div class="swatch" style="background:#44475A"></div>
+                        <div class="swatch" style="background:#BD93F9"></div>
+                    </div>
+                </div>
+                <div class="card" data-theme="Nord">
+                    <div class="card-title">❄️ Nord</div>
+                    <div class="card-desc">Soğuk mavi-gri</div>
+                    <div class="theme-swatches">
+                        <div class="swatch" style="background:#2E3440"></div>
+                        <div class="swatch" style="background:#3B4252"></div>
+                        <div class="swatch" style="background:#88C0D0"></div>
+                    </div>
+                </div>
+                <div class="card" data-theme="Light">
+                    <div class="card-title">☀️ Light</div>
+                    <div class="card-desc">Klasik açık tema</div>
+                    <div class="theme-swatches">
+                        <div class="swatch" style="background:#F5F5F5"></div>
+                        <div class="swatch" style="background:#FFFFFF"></div>
+                        <div class="swatch" style="background:#0066CC"></div>
+                    </div>
+                </div>
+                <div class="card" data-theme="Sepia">
+                    <div class="card-title">📜 Sepya</div>
+                    <div class="card-desc">Kitap sayfası sıcaklığı</div>
+                    <div class="theme-swatches">
+                        <div class="swatch" style="background:#F4ECD8"></div>
+                        <div class="swatch" style="background:#FAF3E0"></div>
+                        <div class="swatch" style="background:#8B4513"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="step" id="step4">
+            <h2>🔍 Arama Motoru Seçimi</h2>
+            <p>Adres çubuğunda arama yaptığınızda hangi motor kullanılsın?</p>
+            <div class="cards" id="searchCards">
+                <div class="card selected" data-engine="DuckDuckGo">
+                    <div class="card-title">🦆 DuckDuckGo</div>
+                    <div class="card-desc">Gizlilik odaklı, izleme yapmayan arama motoru</div>
+                </div>
+                <div class="card" data-engine="Google">
+                    <div class="card-title">🔵 Google</div>
+                    <div class="card-desc">Dünyanın en yaygın arama motoru</div>
+                </div>
+                <div class="card" data-engine="Mojeek">
+                    <div class="card-title">🐌 Mojeek</div>
+                    <div class="card-desc">Bağımsız, kendi dizinini kullanan arama motoru</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="step" id="step5">
+            <h2>⌨️ Klavye Kısayolları</h2>
+            <p>Bu kısayolları kullanarak daha hızlı gezinebilirsiniz:</p>
+            <div class="shortcut-grid">
+                <span class="shortcut-key">Ctrl + Tab</span><span class="shortcut-desc">Sekmeler arası geçiş</span>
+                <span class="shortcut-key">Ctrl + N</span><span class="shortcut-desc">Yeni sekme</span>
+                <span class="shortcut-key">Ctrl + K</span><span class="shortcut-desc">Sekme kapa</span>
+                <span class="shortcut-key">Ctrl + Shift + N</span><span class="shortcut-desc">Gizli sekme</span>
+                <span class="shortcut-key">Ctrl + Sağ/Sol Ok</span><span class="shortcut-desc">Sağ/sol panel aç/kapa</span>
+                <span class="shortcut-key">F5 / Ctrl + R</span><span class="shortcut-desc">Sayfayı yenile</span>
+                <span class="shortcut-key">Ctrl + L</span><span class="shortcut-desc">Adres çubuğuna odaklan</span>
+            </div>
+        </div>
+
+        <div class="step" id="step6">
+            <h2>✨ Diğer Özellikler</h2>
+            <ul>
+                <li>🤖 <b>Ağan ile Konuş</b> — Sağ panelden veya sağ tık menüsünden yerel yapay zeka asistanına soru sorun.</li>
+                <li>🕶️ <b>Gizli Mod</b> — <code>Ctrl+Shift+N</code> ile iz bırakmadan gezinin.</li>
+                <li>🧅 <b>Tor Desteği</b> — Gizli modda Tor ağına bağlanın (kullanıcı sorumluluğunda).</li>
+                <li>🛡️ <b>Reklam Engelleyici</b> — EasyList ve EasyPrivacy ile otomatik engelleme.</li>
+                <li>📖 <b>Oku Sonra</b> — Sayfaları PDF olarak arşivleyin.</li>
+                <li>🔐 <b>Şifre Yöneticisi</b> — Windows DPAPI ile şifreli kasa.</li>
+                <li>🧩 <b>Uzantılar</b> — WebView2 eklentileri desteği.</li>
+            </ul>
+        </div>
+
+        <div class="step" id="step7">
+            <h1>Teşekkürler! 🎉</h1>
+            <p>AğanBrowser'ı kullanmaya karar verdiğiniz için teşekkürler. İyi gezintiler!</p>
+            <p>Herhangi bir sorunuz veya öneriniz için GitHub Issues üzerinden bize ulaşabilirsiniz.</p>
+        </div>
+
+        <div class="nav">
+            <button class="btn-secondary" id="prevBtn" onclick="prevStep()" style="visibility:hidden;">← Geri</button>
+            <button class="btn-primary" id="nextBtn" onclick="nextStep()">İleri →</button>
+        </div>
     </div>
+
+    <script>
+        let currentStep = 1;
+        const totalSteps = 7;
+
+        function showStep(n) {
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            document.getElementById('step' + n).classList.add('active');
+            document.getElementById('stepIndicator').textContent = `Adım ${n} / ${totalSteps}`;
+            document.getElementById('prevBtn').style.visibility = n === 1 ? 'hidden' : 'visible';
+            const nextBtn = document.getElementById('nextBtn');
+            if (n === totalSteps) {
+                nextBtn.textContent = 'Başla 🚀';
+            } else {
+                nextBtn.textContent = 'İleri →';
+            }
+            currentStep = n;
+        }
+
+        function nextStep() {
+            if (currentStep < totalSteps) {
+                showStep(currentStep + 1);
+            } else {
+                window.chrome.webview.postMessage('onboarding-done');
+            }
+        }
+
+        function prevStep() {
+            if (currentStep > 1) showStep(currentStep - 1);
+        }
+
+        document.getElementById('themeCards').addEventListener('click', function(e) {
+            const card = e.target.closest('.card');
+            if (!card) return;
+            document.querySelectorAll('#themeCards .card').forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            const theme = card.getAttribute('data-theme');
+            window.chrome.webview.postMessage('theme:' + theme);
+        });
+
+        document.getElementById('searchCards').addEventListener('click', function(e) {
+            const card = e.target.closest('.card');
+            if (!card) return;
+            document.querySelectorAll('#searchCards .card').forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            const engine = card.getAttribute('data-engine');
+            window.chrome.webview.postMessage('search-engine:' + engine);
+        });
+
+        document.querySelector('#themeCards .card[data-theme="Dark"]').classList.add('selected');
+    </script>
 </body>
 </html>
