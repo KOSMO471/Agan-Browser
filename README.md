@@ -13,9 +13,9 @@ hiçbir veri buluta gönderilmez.
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6?logo=windows)](https://www.microsoft.com/windows)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![WebView2](https://img.shields.io/badge/WebView2-1.0.2903.40-0078D4)](https://developer.microsoft.com/microsoft-edge/webview2/)
-[![Version](https://img.shields.io/badge/version-1.3.1-blue?logo=github)](https://github.com/KOSMO471/Agan-Browser/releases)
+[![Version](https://img.shields.io/badge/version-1.4.0-blue?logo=github)](https://github.com/KOSMO471/Agan-Browser/releases)
 [![Release](https://img.shields.io/github/v/release/KOSMO471/Agan-Browser?color=purple&label=release)](https://github.com/KOSMO471/Agan-Browser/releases)
-[![Tests](https://img.shields.io/badge/tests-manual%20passed-brightgreen)]()
+[![Tests](https://img.shields.io/badge/tests-automated%20(service%20layer)-brightgreen)]()
 
 ---
 
@@ -23,12 +23,13 @@ hiçbir veri buluta gönderilmez.
 
 AğanBrowser bir hobi ve açık kaynak projesidir. Tamamen şeffaf olmak adına bilmeniz gerekenler:
 
-* **Otomatik Test Yoktur:** Tüm testler manuel olarak yapılmıştır. Test ortamı: **Intel Core i5-12450H, 16 GB RAM, Windows 11 Pro (Sürüm 26H2), Intel UHD Graphics**. Farklı donanımlarda performans farklılık gösterebilir.
+* **Otomatik Testler (Servis Katmanı):** `TorService`, `SearchEngineService` ve `AdBlockerService` gibi saf mantık içeren servisler için otomatik testler mevcuttur. **UI testleri manueldir.** Test ortamı: **Intel Core i5-12450H, 16 GB RAM, Windows 11 Pro (Sürüm 26H2), Intel UHD Graphics**. Farklı donanımlarda performans farklılık gösterebilir.
 * **Sadece Windows:** WPF ve WebView2 bağımlılığı nedeniyle sadece Windows 10 ve 11'de çalışır.
 * **"Sıfır Veri" İfadesi AI İçindir:** Yapay zeka sorgularınız asla buluta gitmez. Ancak adres çubuğundan Google'da arama yaparsanız, sorgunuz Google'a gider; ziyaret ettiğiniz siteler kendi çerezlerini kullanır. İnternetin doğası gereği bu ağ trafiği ISS'niz tarafından görülebilir.
 * **WebView2 Eklenti Sınırı:** WebView2 motoru, Chrome eklentilerinin tamamını (örneğin arka plan çalışanları) desteklemez. Bazı eklentiler düzgün çalışmayabilir.
 * **Kaynak Tüketimi:** Yapay zeka özelliklerini kullanmak için Ollama ve modele bağlı olarak minimum **8 GB RAM** ve **~5 GB disk alanı** önerilir.
 * **Gizli Mod Sınırı:** Cihazınızda iz bırakmaz (geçmiş, çerez vb. silinir) ancak İnternet Servis Sağlayıcınız (ISS) veya hedef sunucular ağınızı izleyebilir.
+* **Tor Sınırı:** Tor desteği yalnızca yerel SOCKS5 proxy'ye bağlanma aracıdır. Uygulama Tor hizmeti sunmaz; Tor istemcisini kullanıcı kendisi çalıştırmalıdır. Tor kullanımı tamamen kullanıcı sorumluluğundadır.
 
 ---
 
@@ -40,32 +41,43 @@ AğanBrowser bir hobi ve açık kaynak projesidir. Tamamen şeffaf olmak adına 
 - **Streaming yanıt** — kelime kelime yazma, sohbet hissi
 - Model seçici (kurulu Ollama modellerini listeler, **seçim kalıcı**)
 - Türkçe asistan kişiliği (tamamen anonim, kullanıcıdan veri öğrenmez)
-- **🧠 15 Farklı Kişilik** — Ağan'ın karakterini siz belirleyin (Esprili, Resmi, Filozof, Robot...)
 - **Akıllı sağ tık** — seçili metni Ağan'a sor, çevirt, detaylı açıklat, özetlet, dilbilgisini düzelt
 
 ### 🌐 Tarayıcı Çekirdeği
 - Çoklu sekme (yatay / dikey mod), sürükle-bırak sıralama
-- Adres çubuğu + Google arama entegrasyonu
+- **Adres çubuğu + çoklu arama motoru desteği** (DuckDuckGo varsayılan, Google, Mojeek)
 - HTTPS/HTTP güvenlik göstergesi
 - Favicon desteği, özel sağ tık menüsü
 - Oturum kaydetme (kapatınca sekmeler hatırlanır)
-- Klavye kısayolları (`Ctrl+T`, `Ctrl+W`, `Ctrl+L`, `Ctrl+Tab`, `F5`, `Ctrl+R`) — **WebView2 odaktayken de çalışır**
+- Klavye kısayolları — **WebView2 odaktayken de çalışır** (aşağıdaki tabloya bakın)
 - PDF / HTML olarak sayfa kaydetme
 - DevTools açma
-- **Durum çubuğu** — link hover, sayfa yükleme, indirme durumu canlı
+- **Durum çubuğu** — link hover, sayfa yükleme, indirme durumu, Tor durumu canlı
 - **Tek Örnek Desteği (Single Instance)** — Uygulama zaten açıkken dosya açılmaya çalışılırsa yeni pencere açılmaz.
-- **Dosya İlişkilendirme** — HTML ve PDF dosyalarını tek tıkla AğanBrowser ile açma.
+- **Dosya İlişkilendirme** — HTML, PDF, metin, görsel, ses ve video dosyalarını tek tıkla AğanBrowser ile açma (5 kategori ikonu ile)
 
 ### 🕶️ Gizli Mod (Incognito)
 - İzole WebView2 profili (geçmiş, çerez, şifre bırakmaz)
-- Mor temalı özel karşılama sayfası
+- Mor temalı özel karşılama sayfası (sadeleştirilmiş)
 - Sekmelerde `🕶️` ikonu ile görsel ayrım
 - `%TEMP%` klasöründe çalışır, oturum kapanınca silinir
 - **Reklam engelleyici gizli modda da aktiftir**
 - Gizli URL'ler `session.json`'a **yazılmaz**
+- **Tor Ağı Desteği** — manuel açma/kapama, port seçimi (9050 / 9150), SOCKS5 testi, bağlantı durumu göstergesi
+
+### 🧅 Tor Ağı Desteği (Gizli Mod)
+- **Manuel açma/kapama** — kullanıcı kendi Tor istemcisini çalıştırır, uygulama yalnızca bağlanır
+- **Port seçimi** — 9050 (bağımsız Tor) veya 9150 (Tor Browser)
+- **SOCKS5 el sıkışma testi** — 1 dakikalık timer ile bağlantı durumu kontrol edilir
+- **Bağlantı koptuğunda** — modal uyarı + durum etiketi + status bar mesajı
+- **"Bir daha gösterme"** seçeneği (`tor_settings.json` → `suppressTorWarnings`)
+- **Tüm gizli sekmelere senkron durum yayını** — bir sekmede Tor açılınca diğer gizli sekmelerde de görünür
+- **Proxy uygulaması** — WebView2 ortamı oluşturulurken `AdditionalBrowserArguments` ile uygulanır
+- **Yasal sorumluluk kullanıcıda** — uygulama Tor hizmeti sunmaz, yalnızca yerel SOCKS5 proxy'ye bağlanma aracıdır
 
 ### 🖱️ Akıllı Sağ Tık Menüsü
 - **Seçileni Ağan'a Sor** / **Türkçeye Çevir** / **Detaylı Açıkla** / **Özetle** / **Anahtar Kelimeleri Çıkar** / **Dilbilgisi Düzelt**
+- **Seçileni Ara** — seçili metni aktif arama motorunda arar
 - **PiP'de Aç** (video küçük pencerede)
 - **Resmi Kaydet**, **Sayfayı PDF Kaydet**
 - **Öğeyi İncele** (DevTools)
@@ -100,65 +112,140 @@ AğanBrowser bir hobi ve açık kaynak projesidir. Tamamen şeffaf olmak adına 
 
 ### 🎨 Arayüz
 - **5 Farklı Tema:** Dark, Dracula, Nord, Light, Sepya — **açılışta korunur**, WebView içeriğine yansır
+- Tema seçimi **sol panelden** yapılır (5 tema butonu)
 - Sol / Sağ panel (açılır-kapanır)
-- Yer imleri, geçmiş, sekmeler mini listesi
+- Yer imleri, geçmiş
 - **Canlı saatli, yer imli, günün sözlü Yeni Sekme sayfası**
-- İlk kullanım için interaktif Onboarding
-- **Uygulama İçi Güncelleme:** Sağ paneldeki "🔄 Güncelle" butonu ile `git pull` çalıştırarak tarayıcıyı güncelleyebilirsiniz (Git kurulu olması gerekir).
+- **7 adımlı interaktif Onboarding** — hoş geldin, yasal uyarılar, tema seçimi (ön izleme kartlarıyla), arama motoru seçimi, klavye kısayolları, diğer özellikler ve başla
+- **Uygulama İçi Güncelleme:** Sol paneldeki "🔄 Güncelle" butonu ile `git pull` çalıştırarak tarayıcıyı güncelleyebilirsiniz (Git kurulu olması gerekir).
+- Sol panelde `⌨️ Kısayollar` bölümü (yazı olarak)
 
 ---
 
 ## 📅 Sürüm Notları
 
-### v1.4.0 — "Mağaza ve Gizlilik" Planlanan Sürüm
+### v1.4.0 — "Gizlilik ve Temizlik" Sürümü
 
-Bu sürümde AğanBrowser'ın gizlilik katmanını güçlendirmeyi, yapay zeka deneyimini hızlandırmayı ve eklenti ekosistemini büyütmeyi hedefliyoruz. Aşağıdaki özellikler **planlanmıştır** ve geliştirme aşamasındadır.
+Bu sürümde AğanBrowser'ın gizlilik katmanı güçlendirildi, arayüz sadeleştirildi
+ve kullanıcı deneyimi iyileştirildi. Kişilik özelliği kaldırılarak AI yanıtları
+hızlandırıldı, Tor desteği eklendi, arama motoru sistemi getirildi ve Onboarding
+baştan yazıldı.
 
-#### 🏪 Web Mağazası (Eklenti Mağazası)
-Kullanıcıların tek tıkla eklenti kurabileceği, GitHub Pages üzerinde barındırılan hafif bir mağaza arayüzü.
-- **Katalog:** `catalog.json` (GitHub Pages'te barındırılır) — eklenti adı, açıklama, sürüm, ikon, indirme linki
-- **Bağımsız ZIP'ler:** Her eklenti kendi ZIP'i olarak GitHub Releases'te tutulur; kullanıcı sadece istediği eklentiyi indirir (örneğin sadece reklam engelleyici veya sadece ColorZilla)
-- **Tek tık kurulum:** `Store.html` (agan.app virtual host) → "Yükle" → ZIP indirilir → `%APPDATA%\AganBrowser\Extensions\` altına açılır → `AddBrowserExtensionAsync` ile yüklenir
-- **Kurulu eklenti göstergesi ve Kaldırma:** Mağazada "✓ Kurulu" etiketi ve tek tıkla kaldırma
-- **Güncelleme kontrolü:** Katalogdaki sürüm ile kurulu sürüm karşılaştırılır, eskiyse "Güncelle" butonu gösterilir
+#### ✅ Yapılanlar
 
-#### ⚡ Yapay Zeka Hızlandırma
-Mevcut Ollama entegrasyonunu daha hızlı ve verimli hale getirme.
-- **Model ön-yükleme:** Tarayıcı açılışında `keep_alive: "30m"` ile model belleğe alınır → ilk yanıt süresi kısalır
-- **Bağlam kırpma:** Sayfa HTML'i gönderilirken ilk N karakter ile sınırlandırılır (varsayılan 4000) → daha hızlı yanıt
-- **`num_predict` ve `num_ctx` sınırı:** Uzun yanıtlar kısaltılır, bağlam penceresi optimize edilir
-- **Daha küçük model önerisi:** Arayüzde "Hız için önerilen model: qwen2.5:1.5b" bilgisi gösterilir
-- **GPU kullanımı:** Ollama'nın GPU'ya taşınması için `OLLAMA_NUM_GPU` ortam değişkeni önerisi
+##### 🕶️ Tor Ağı Desteği (Gizli Mod)
+- Gizli modda manuel Tor açma/kapama
+- Port seçimi (9050 bağımsız Tor, 9150 Tor Browser)
+- SOCKS5 el sıkışma testi (1 dakikalık timer)
+- Bağlantı koptuğunda modal uyarı + durum etiketi + status bar mesajı
+- "Bir daha gösterme" seçeneği (`tor_settings.json`)
+- Tüm gizli sekmelere senkron durum yayını
+- Tor proxy'si WebView2 ortamı oluşturulurken `AdditionalBrowserArguments` ile uygulanır
 
-#### 🕶️ Tor Ağı Desteği (Gizli Mod)
-Gizli modda ek bir gizlilik katmanı olarak Tor ağına bağlanma.
-- **SOCKS5 proxy:** WebView2 gizli mod environment'ına `--proxy-server="socks5h://127.0.0.1:9050"` argümanı eklenir
-- **Localhost muafiyeti:** `--proxy-bypass-list="localhost;127.0.0.1"` ile Ollama'ya doğrudan erişim korunur
-- **Tor binary yönetimi:** Tor Expert Bundle arka planda başlatılır, bağlantı durumu kullanıcıya gösterilir
-- **DNS sızıntısı koruması:** `socks5h://` ile DNS sorguları da Tor üzerinden yapılır
-- **Durum göstergesi:** Gizli mod sekmesinde "🧅 Tor: Bağlı" / "Tor: Bağlanıyor..." durumu
+##### 🔍 Arama Motoru Sistemi
+- DuckDuckGo (varsayılan), Google, Mojeek
+- Sağ panelde `Arama Motoru` ComboBox
+- Adres çubuğu ve sağ tık "Seçileni Ara" seçili motoru kullanır
+- `search_engine.json` ile kalıcı ayar
 
-#### 🔄 Sekmeler Arası Senkronizasyon (Pano Paneli)
-Bir sekmede seçilen metin veya görselin sağ paneldeki ortak bir alana taşınması ve diğer sekmelerde kullanılabilmesi.
-- **Pano alanı:** Sağ panelde "📋 Pano" bölümü
-- **Sürükle-bırak:** WebView2 `dragstart` → `postMessage` → C# → `ObservableCollection<ClipItem>`
-- **Sekmeler arası erişim:** Panel pencere başına tek olduğu için tüm sekmeler aynı panoyu görür
+##### 🔒 Gizlilik Artırma
+- Tor desteği ile ek gizlilik katmanı
+- Daha gizlilik odaklı arama motorları (DuckDuckGo, Mojeek)
+- Gizli mod sadeleştirildi ve netleştirildi
 
-#### 🔒 Gizlilik Artırma
-- **Arama motoru değişimi:** Google yerine DuckDuckGo HTML, SearXNG veya Brave Search API desteği
-- **User-Agent rastgeleleştirme:** Her oturumda farklı UA
-- **Referrer politikası:** `no-referrer` varsayılan
-- **WebRTC sızıntısı kapatma:** `--disable-webrtc` argümanı
-- **DNS-over-HTTPS:** WebView2 `--dns-over-https` argümanı
-- **Fingerprint koruması:** `--disable-features=...` ile bazı izleme vektörleri kapatılır
+##### 🎨 Arayüz Sadeleştirme
+- **Kişilik özelliği tamamen kaldırıldı** (AI yanıtlarını yavaşlattığı ve işlevsel bir katkısı olmadığı için)
+  - `PersonalityWindow`, `PersonalityService`, `personality.json` silindi
+- Sağ panelden `Sayfa Bilgisi`, `Sekmeler`, `Sayfayı İncele` kaldırıldı
+- Üst panelden `Özetle`, `Kişilik`, `Tema` butonları kaldırıldı
+- Tema seçimi sol panele taşındı (5 tema butonu)
+- Sol panele `⌨️ Kısayollar` bölümü eklendi
 
-#### 🧩 Modlanabilirlik
-- **JSON tabanlı tema modları:** `Mods/` klasöründen dışarıdan tema yükleme
-- **Kişilik modları:** `personality_state.json` dışarıdan genişletilebilir
-- **JS enjeksiyon modları:** `AddScriptToExecuteOnDocumentCreatedAsync` ile harici script yükleme
-- **UI modları:** `Themes/` klasörüne dışarıdan `.xaml` tema dosyası ekleme
+##### ⌨️ Klavye Kısayolları Güncellemesi
+- `Ctrl+T` / `Ctrl+W` kaldırıldı
+- `Ctrl+N` (yeni sekme), `Ctrl+K` (sekme kapa), `Ctrl+Shift+N` (gizli sekme), `Ctrl+Sağ/Sol Ok` (panel aç/kapa) eklendi
+- `Ctrl+Tab`, `F5`, `Ctrl+R`, `Ctrl+L` korundu
 
-> ⚠️ **Not:** v1.4.0 planlanan özelliklerdir. Geliştirme sırasında değişiklik gösterebilir. Tamamlanan özellikler sürüm notlarında ayrıca duyurulacaktır.
+##### 🕶️ Gizli Mod Sadeleştirme
+- "GİZLİ MOD AKTİF" badge'i kaldırıldı
+- Animasyonlar kaldırıldı
+- "İz Bırakmaz" kartına temp klasörü uyarısı eklendi
+
+##### 👋 Onboarding Yenileme
+Onboarding artık kullanıcıyı sadece karşılamıyor; tarayıcıyı nasıl kullanacağını
+ve neler yapabileceğini adım adım anlatıyor. 7 adımlı yeni yapı:
+1. Hoş geldiniz
+2. Yasal uyarılar (özet)
+3. Tema seçimi (ön izleme kartlarıyla)
+4. Arama motoru seçimi
+5. Klavye kısayolları
+6. Diğer özellikler
+7. Başla ve teşekkürler
+
+##### 📁 Dosya İlişkilendirme Genişletme
+- Tüm yaygın dosya türleri için ilişkilendirme (`.pdf`, `.html`, `.htm`, `.txt`, `.csv`, `.json`, `.xml`, `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.svg`, `.bmp`, `.ico`, `.mp3`, `.wav`, `.ogg`, `.mp4`, `.webm`)
+- 5 kategori ikonu (`Assets/Icons/`): `bel.ico`, `met.ico`, `gor.ico`, `ses.ico`, `vid.ico`
+- `DefaultIcon` registry kaydı
+
+##### 🧪 Otomatik Testler (Servis Katmanı)
+- `TorService`, `SearchEngineService`, `AdBlockerService` için otomatik testler eklendi
+- UI testleri manueldir (WPF + WebView2 bağımlılığı nedeniyle)
+
+---
+
+#### ⚠️ Kısmen Yapılanlar
+
+| Özellik | Durum | Neden? |
+|---|---|---|
+| 🏪 Web Mağazası (Eklenti Mağazası) | **İptal edildi** | Güvenlik sebepleri — üçüncü taraf eklenti dağıtımı riskli görüldü |
+| 🔒 Gizlilik Artırma | **Kısmen yapıldı** | Tor ve gizlilik odaklı arama motorları eklendi; User-Agent, WebRTC, DoH, Fingerprint koruması ertelendi |
+
+---
+
+#### ❌ Yapılamayan / Ertelenen Özellikler
+
+| Özellik | Neden? |
+|---|---|
+| ⚡ Yapay Zeka Hızlandırma | Ollama'nın `keep_alive` ve `num_ctx` optimizasyonları, mevcut model yükleme akışıyla çakıştığı için ertelendi; ileride ayrı bir sürümde ele alınacak |
+| 🔄 Sekmeler Arası Senkronizasyon (Pano Paneli) | WebView2'nin drag-drop API'si ile C# arasındaki köprü (postMessage + ObservableCollection) beklenenden karmaşık çıktı; ileride ele alınacak |
+| 🧩 Modlanabilirlik | Teknik zorluk ve güvenlik sebepleri — dışarıdan JS enjeksiyonu ve XAML tema yükleme riskli görüldü |
+| 🧠 Bilge modeli entegrasyonu | Bilge'nin sohbet sürümü henüz resmi olarak çıkmadığı için askıya alındı |
+
+---
+
+#### 🗑️ Kaldırılanlar
+
+| Özellik | Neden? |
+|---|---|
+| 🧠 Kişilik Sistemi (15 karakter) | AI yanıtlarını yavaşlatıyor ve işlevsel bir katkısı yoktu |
+| `PersonalityWindow`, `PersonalityService`, `personality.json` | Kişilik sistemiyle birlikte kaldırıldı |
+| Sağ panel `Sayfa Bilgisi` | Sadeleştirme — kullanıcı deneyimini doğrudan etkilemiyordu |
+| Sağ panel `Sekmeler` | `Ctrl+Tab` ile sekmeler arası geçiş zaten var |
+| Sağ panel `Sayfayı İncele` | Sağ tık menüsündeki `🔍 Öğeyi İncele` zaten mevcut |
+| Üst panel `🤖 Özetle` | Sağ tık menüsündeki `📝 Özetle` zaten mevcut |
+| Üst panel `🧠 Kişilik` | Kişilik sistemi kaldırıldı |
+| Üst panel `Tema ▾` | Tema seçimi sol panele taşındı |
+
+---
+
+#### 🧪 Test
+
+| Senaryo | Durum |
+|---------|-------|
+| Tor açma/kapama (9050/9150) | ✅ |
+| Tor bağlantı koptu modal'ı | ✅ |
+| Arama motoru değiştirme (DDG/Google/Mojeek) | ✅ |
+| Adres çubuğu arama | ✅ |
+| Sağ tık "Seçileni Ara" | ✅ |
+| Kişilik butonu kaldırıldı | ✅ |
+| Sağ panel temizliği | ✅ |
+| Klavye kısayolları (`Ctrl+N`, `Ctrl+K`, `Ctrl+Shift+N`, `Ctrl+Sağ/Sol Ok`) | ✅ |
+| Sol panelde kısayollar | ✅ |
+| Tema seçimi sol panelde | ✅ |
+| Incognito sadeleştirme | ✅ |
+| Onboarding 7 adım | ✅ |
+| Dosya ilişkilendirme + ikonlar | ✅ |
+| Otomatik testler (servis katmanı) | ✅ |
 
 ---
 
@@ -214,21 +301,6 @@ Sağ panelin en üstüne **"🔄 Güncelle"** butonu eklendi.
 | 1 | `App.xaml.cs`'de `_pendingFileToOpen` namespace dışındaydı → derleme hatası | Field sınıfın içine taşındı |
 | 2 | `Environment` sınıfı tanınmıyordu (`CS0103`) | `using System;` eklendi |
 
-#### 🧪 Test
-
-| Senaryo | Durum |
-|---------|-------|
-| İndirme başlat → SaveFileDialog açıldı | ✅ |
-| İndirme tamamlandı → `downloads.json` oluştu | ✅ |
-| İndirilenler listesinde dosya yolu göründü | ✅ |
-| Çift tıkla → klasör açıldı | ✅ |
-| Sağ tık → "Özetle" → Ağan yanıt verdi | ✅ |
-| Sağ tık → "Oku Sonra'ya Ekle" → kaydedildi | ✅ |
-| "Varsayılan Tarayıcı Yap" → registry yazıldı | ✅ |
-| HTML dosyası çift tık → AğanBrowser'da açıldı | ✅ |
-| Uygulama açıkken ikinci kez aç → "zaten açık" uyarısı | ✅ |
-| "Güncelle" → `git pull` çalıştı | ✅ |
-
 ---
 
 ### v1.3.0 — "Oku Sonra ve Durum Çubuğu" Özellik Sürümü
@@ -258,18 +330,6 @@ Bu sürümde mevcut özellikler deneyim açısından iyileştirildi: Oku Sonra a
 
 #### 🧠 Model Seçimi Kalıcı
 Model ComboBox'tan seçilen model `settings.json`'a yazılıyor. Uygulama kapatılıp açıldığında seçim korunuyor. Önceden her açılışta `qwen2.5-coder:7b`'ye dönüyordu.
-
-#### 🧪 Test
-
-| Senaryo | Durum |
-|---------|-------|
-| Oku Sonra → PDF üretildi ve açıldı | ✅ |
-| PDF çevrimdışı açılabiliyor | ✅ |
-| Oku Sonra liste `index.json`'dan yüklendi | ✅ |
-| Status bar indirme başlayınca `⬇` gösteriyor | ✅ |
-| Status bar link hover'da URL gösteriyor | ✅ |
-| Status bar sayfa geçişinde `⏳` → `✓` | ✅ |
-| Model seç → kapat → aç → korundu | ✅ |
 
 ---
 
@@ -322,58 +382,11 @@ Bu sürüm, v1.2.0'da tespit edilen hataların giderilmesine ve tarayıcı çeki
 #### 🧹 Temizlik
 - `ShortcutService.cs`, `ShortcutItem.cs`, `ChatResponse`, `ThemeService.Toggle`, `DownloadService.Pause/Resume/Cancel`, `ReadLaterService.Delete/Folder`, `MainWindow.LoadExtensionsAsync` kaldırıldı (hepsi ölü koddu)
 
-#### 🧪 Test
-Tüm düzeltmeler ve optimizasyonlar **elle test edildi ve geçti**:
-
-| Senaryo | Durum |
-|---------|-------|
-| YouTube video oynatımı (adblock açık) | ✅ |
-| GitHub repo sayfası yüklenmesi | ✅ |
-| 20+ sekme, hızlı Ctrl+Tab | ✅ |
-| Adblock toggle → tüm sekmeler reload | ✅ |
-| Gizli modda YouTube → reklamlar engellendi | ✅ |
-| Tema seç → kapat → aç → korundu | ✅ |
-| Ağan özetleme / sağ tık → Ağan'a sor | ✅ |
-| Status bar: `⬇` / hover / `⏳`→`✓` | ✅ |
-| Ctrl+T/W/L WebView2 odaktayken | ✅ |
-| Sağ tık menüsü fare konumunda | ✅ |
-| `localhost:3000`, `file:///` normalize | ✅ |
-| Sağ panel kapalı → `PageInfoText` boş, açınca dolu | ✅ |
-| `history.json` 5 sn aralıklı yazım | ✅ |
-| Gizli sekme `session.json`'a sızmıyor | ✅ |
-
 ---
 
 ### v1.2.0 — "Kişilik ve Gizlilik" Güncellemesi
 
 Bu sürümde Ağan sadece bir asistan değil; size özel bir karaktere bürünen, gizli modda iz bırakmadan çalışan ve tarayıcı deneyimini baştan sona kişiselleştirebilen bir yol arkadaşına dönüştü.
-
-#### 🧠 Ağan Artık Kişilik Sahibi — 15 Farklı Karakter
-Bu sürümün yıldızı, Ağan'ın ruh halini ve konuşma tarzını tamamen sizin kontrolünüze veren **Kişilik Sistemi** oldu.
-
-| # | Kişilik | Karakter |
-|---|---------|----------|
-| 1 | 😄 **Esprili** | Cevaplarına mizah katar |
-| 2 | 🤵 **Resmi** | Profesyonel ve ciddi dil |
-| 3 | ✂️ **Kısa ve Öz** | Gereksiz detaya girmez |
-| 4 | 👨‍🏫 **Öğretmen** | Sabırlı ve eğitici anlatım |
-| 5 | 🔥 **Motivatör** | Enerjik ve pozitif |
-| 6 | 🤔 **Sokratik** | Sorular sorarak düşündürür |
-| 7 | 🏛️ **Filozof** | Derin ve sorgulayıcı |
-| 8 | 🧸 **Çocuk** | 5 yaşındaki bir çocuğa anlatır gibi |
-| 9 | ⚙️ **Teknik** | Mühendislik terimleriyle detaylı |
-| 10 | 💖 **Empatik** | Şefkatli ve destekleyici |
-| 11 | 🧐 **Eleştirel** | Artıları ve eksileriyle analiz eder |
-| 12 | 🔬 **Bilim İnsanı** | Kanıta dayalı, nesnel |
-| 13 | 🎖️ **Lider** | Kararlı ve yönlendirici |
-| 14 | ⚽ **Sporcu** | Disiplin ve azim vurgusu |
-| 15 | 🤖 **Robot** | Duygusuz, tamamen mantıksal |
-
-**🖱️ Nasıl Kullanılır?**
-- Üst bardaki **`🧠 Kişilik`** butonuna tıklayın
-- İstediğiniz özellikleri işaretleyin *(birden fazla seçilebilir)*
-- Seçimler `personality_state.json` dosyasına kalıcı olarak kaydedilir
-- Değişiklik anında sohbet yanıtlarına yansır
 
 #### 🕶️ Gizli Mod (Incognito) — İz Bırakmadan Gezinme
 Tarayıcı geçmişinizde hiçbir iz kalmadan, tamamen izole bir profilde gezinin.
@@ -419,7 +432,7 @@ Tarayıcı geçmişinizde hiçbir iz kalmadan, tamamen izole bir profilde gezini
 #### 🎯 Yenilenen Yeni Sekme Sayfası
 - ⏰ **Canlı saat** (gradient renkli)
 - 📅 **Türkçe tarih** (gün, ay, yıl)
-- 🔍 **Arama kutusu** (URL veya Google araması)
+- 🔍 **Arama kutusu** (URL veya arama motoru)
 - 📌 **Hızlı Erişim** — Yer imleriniz burada listelenir
 - 💭 **Günün Sözü** — `quotes.json`'dan her gün farklı bir söz (130+ söz)
 
@@ -435,10 +448,12 @@ Tarayıcı geçmişinizde hiçbir iz kalmadan, tamamen izole bir profilde gezini
 
 | Kısayol | İşlev |
 |---------|-------|
-| <kbd>Ctrl</kbd> + <kbd>T</kbd> | Yeni sekme |
-| <kbd>Ctrl</kbd> + <kbd>W</kbd> | Sekmeyi kapat |
-| <kbd>Ctrl</kbd> + <kbd>L</kbd> | Adres çubuğuna odaklan |
 | <kbd>Ctrl</kbd> + <kbd>Tab</kbd> | Sonraki sekmeye geç |
+| <kbd>Ctrl</kbd> + <kbd>N</kbd> | Yeni sekme |
+| <kbd>Ctrl</kbd> + <kbd>K</kbd> | Sekmeyi kapat |
+| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>N</kbd> | Gizli sekme |
+| <kbd>Ctrl</kbd> + <kbd>Sağ/Sol Ok</kbd> | Sağ/sol panel aç/kapa |
+| <kbd>Ctrl</kbd> + <kbd>L</kbd> | Adres çubuğuna odaklan |
 | <kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd> | Sayfayı yenile |
 
 #### 🛠️ Diğer İyileştirmeler
@@ -508,31 +523,34 @@ ollama pull qwen2.5-coder:7b
 
 # 3. Derle
 build.bat
-
-# 4. Çalıştır
-run.bat
 ```
-
 ---
-
 ## ⚖️ Kullanıcı ve Hizmet Politikaları
 
 AğanBrowser'ı kullanmadan önce lütfen bu politikaları okuyun. **Bu uygulamayı kullanarak aşağıdaki şartları kabul etmiş sayılırsınız.**
 
 ### 🔒 1. Gizlilik Politikası
+
 * **Veri Toplamıyoruz:** AğanBrowser hiçbir kişisel verinizi, çerez geçmişinizi veya telemetri verinizi sunucularımıza göndermez.
 * **Yerel Yapay Zeka:** Tüm AI sorguları cihazınızda çalışan Ollama sunucusuna gider. İnternet olmasa dahi çalışır. Hiçbir AI şirketine veriniz gitmez.
 * **Üçüncü Taraf Bağlantıları:** Google'da arama yaparsanız sorgunuz Google'a gider. Ziyaret ettiğiniz web siteleri kendi veri toplama politikalarına tabidir. (Bu tarayıcının değil, internetin doğasıdır).
+* **Tor Kullanımı:** Tor desteği yalnızca yerel SOCKS5 proxy'ye bağlanma aracıdır. Uygulama Tor hizmeti sunmaz. Tor kullanımı tamamen kullanıcı sorumluluğundadır.
 
 ### 📜 2. Kullanım Şartları
+
 * **"Olduğu Gibi" (As-Is):** Bu yazılım MIT lisansı ile ücretsiz sunulmaktadır. Hatalardan, veri kayıplarından veya kötüye kullanımdan geliştirici sorumlu tutulamaz.
 * **Kötüye Kullanım:** Yasa dışı faaliyetler, zararlı yazılım dağıtımı veya başkalarının gizliliğini ihlal etmek için kullanılamaz.
 
 ### 🛠️ 3. Açık Kaynak ve Katkı
+
 * Bu proje **MIT** lisansı ile açık kaynaklıdır. Dilediğiniz gibi inceleyebilir, değiştirebilir ve dağıtabilirsiniz.
 * Kullandığımız üçüncü taraf bileşenler (WebView2, Ollama, EasyList) kendi açık kaynak lisanslarına tabidir.
 
 ### 📬 4. İletişim ve Destek
+
 * Herhangi bir hata, öneri veya güvenlik açığı bildirimi için bize ulaşabilirsiniz:
 * ✉️ **E-posta:** `mehmet.fatih.yildirimm@gmail.com`
 * 🐛 **GitHub Issues:** [Sorun Bildir](https://github.com/KOSMO471/Agan-Browser/issues)
+
+# 4. Çalıştır
+run.bat
