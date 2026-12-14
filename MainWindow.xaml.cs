@@ -44,7 +44,10 @@ namespace AganBrowser
         private DispatcherTimer? _adBlockTimer;
         private DispatcherTimer? _ollamaTimer;
         private DispatcherTimer? _historySaveTimer;
+        private DispatcherTimer? _torTimer;
         private bool _historyDirty;
+        private bool _torConnectionLostNotified = false;
+        private bool _torModalShownThisSession = false;
 
         private Point _dragStartPoint;
         private TabItem? _draggedTab;
@@ -63,7 +66,6 @@ namespace AganBrowser
         private readonly BookmarkService _bookmarkService = new();
         private readonly HistoryService _historyService = new();
         private readonly ReadLaterService _readLaterService = new();
-        private readonly PersonalityService _personalityService = new();
 
         public MainWindow()
         {
@@ -77,6 +79,12 @@ namespace AganBrowser
             _historySaveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
             _historySaveTimer.Tick += OnHistorySaveTick;
             _historySaveTimer.Start();
+
+            TorService.StateChanged += OnTorStateChanged;
+            _torTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+            _torTimer.Tick += async (s, ev) => await CheckTorConnectionAsync();
+            _torTimer.Start();
+            UpdateTorStatusLabel();
 
             AppDomain.CurrentDomain.UnhandledException += (s, e) => { try { SaveSession(); } catch { } };
         }
@@ -105,18 +113,18 @@ namespace AganBrowser
         }
 
         private void ApplyAdBlockFilters(CoreWebView2 core)
-{
-    try
-    {
-        core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.Document);
-        core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.Script);
-        core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.XmlHttpRequest);
-        core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.Image);
-        core.WebResourceRequested -= Core_WebResourceRequested;
-        core.WebResourceRequested += Core_WebResourceRequested;
-    }
-    catch { }
-}
+        {
+            try
+            {
+                core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.Document);
+                core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.Script);
+                core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.XmlHttpRequest);
+                core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.Image);
+                core.WebResourceRequested -= Core_WebResourceRequested;
+                core.WebResourceRequested += Core_WebResourceRequested;
+            }
+            catch { }
+        }
 
         private void RemoveAdBlockFilters(CoreWebView2 core)
         {
@@ -143,11 +151,11 @@ namespace AganBrowser
 
             _downloadService.Downloads.CollectionChanged += OnDownloadsChanged;
 
-            if (TabStrip.Items is INotifyCollectionChanged collection)
-            {
-                collection.CollectionChanged += (s, ev) => RefreshTabsMini();
-            }
-            RefreshTabsMini();
+            SearchEngineComboBox.Items.Clear();
+            foreach (var eng in SearchEngineService.Engines)
+                SearchEngineComboBox.Items.Add(eng.Name);
+            SearchEngineComboBox.SelectedItem = SearchEngineService.ActiveEngineName;
+
             RefreshHistoryList();
 
             _ollamaTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
@@ -221,6 +229,8 @@ namespace AganBrowser
             _adBlockTimer?.Stop();
             _ollamaTimer?.Stop();
             _historySaveTimer?.Stop();
+            _torTimer?.Stop();
+            TorService.StateChanged -= OnTorStateChanged;
             if (_historyDirty)
             {
                 _historyDirty = false;
@@ -303,26 +313,15 @@ namespace AganBrowser
             }
         }
 
-        private async void OpenAganMini_Click(object sender, RoutedEventArgs e) => await OpenAganTab();
-
-        private async Task RefreshPageInfoAsync(CoreWebView2 core)
+        private void SearchEngineComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (RightPanel.Visibility != Visibility.Visible) return;
-            if (core == null) return;
-
-            try
+            if (SearchEngineComboBox.SelectedItem is string name)
             {
-                string json = await core.ExecuteScriptAsync("document.body ? document.body.innerText.split(/\\s+/).filter(Boolean).length : 0");
-                int words = int.TryParse(json, out var w) ? w : 0;
-                string title = string.IsNullOrWhiteSpace(core.DocumentTitle) ? "(başlık yok)" : core.DocumentTitle;
-                string url = core.Source ?? "";
-                Dispatcher.Invoke(() =>
-                {
-                    PageInfoText.Text = $"Başlık: {title}\nURL: {url}\nKelime: {words:N0}";
-                });
+                SearchEngineService.SetActiveEngine(name);
             }
-            catch { }
         }
+
+        private async void OpenAganMini_Click(object sender, RoutedEventArgs e) => await OpenAganTab();
 
         private void AddBookmark_Click(object sender, RoutedEventArgs e)
         {
@@ -360,42 +359,6 @@ namespace AganBrowser
             HistoryList.Items.Clear();
             foreach (var h in _historyService.Items.TakeLast(20).Reverse())
                 HistoryList.Items.Add(h);
-        }
-
-        private void TabsMiniList_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (TabsMiniList.SelectedIndex >= 0 && TabsMiniList.SelectedIndex < TabStrip.Items.Count)
-            {
-                if (TabStrip.Items[TabsMiniList.SelectedIndex] is TabItem tabItem)
-                {
-                    TabStrip.SelectedItem = tabItem;
-                    ActivateTab(tabItem);
-                }
-            }
-        }
-
-        private void RefreshTabsMini()
-        {
-            int i = 0;
-            foreach (var item in TabStrip.Items)
-            {
-                if (item is not TabItem tabItem) continue;
-                string title = tabItem.Header?.ToString() ?? "Sekme";
-
-                if (i < TabsMiniList.Items.Count)
-                {
-                    if (!string.Equals(TabsMiniList.Items[i]?.ToString(), title, StringComparison.Ordinal))
-                        TabsMiniList.Items[i] = title;
-                }
-                else
-                {
-                    TabsMiniList.Items.Add(title);
-                }
-                i++;
-            }
-
-            while (TabsMiniList.Items.Count > i)
-                TabsMiniList.Items.RemoveAt(TabsMiniList.Items.Count - 1);
         }
 
         private async Task<CoreWebView2Environment> GetSharedEnvironmentAsync()
@@ -587,8 +550,6 @@ namespace AganBrowser
                     if (title.Length > 28) title = title.Substring(0, 28) + "…";
                     tab.Header = title;
                 }
-
-                RefreshTabsMini();
             });
         }
 
@@ -692,8 +653,8 @@ namespace AganBrowser
                 copyText.Click += (s, args) => Clipboard.SetText(selection);
                 menu.Items.Add(copyText);
 
-                var searchText = new MenuItem { Header = "Seçileni Google'da Ara" };
-                searchText.Click += (s, args) => AddNewTab("https://www.google.com/search?q=" + Uri.EscapeDataString(selection));
+                var searchText = new MenuItem { Header = "Seçileni Ara" };
+                searchText.Click += (s, args) => AddNewTab(SearchEngineService.BuildSearchUrl(selection));
                 menu.Items.Add(searchText);
 
                 var askAgan = new MenuItem { Header = "🤖 Seçileni Ağan'a Sor" };
@@ -774,63 +735,6 @@ namespace AganBrowser
             catch { }
         }
 
-        private async void SummarizePage_Click(object sender, RoutedEventArgs e)
-        {
-            if (_activeWebView?.CoreWebView2 == null)
-            {
-                DialogHelper.Info("Ağan", "Aktif sekme yok.");
-                return;
-            }
-            if (_aganWebViews.Contains(_activeWebView.CoreWebView2))
-            {
-                DialogHelper.Info("Ağan", "Zaten Ağan sekmesindesiniz. Lütfen normal bir sekmedeyken deneyin.");
-                return;
-            }
-
-            string json = await _activeWebView.CoreWebView2.ExecuteScriptAsync("document.documentElement.outerHTML");
-            string html = JsonSerializer.Deserialize<string>(json) ?? "";
-            string url = _activeWebView.CoreWebView2.Source ?? "";
-
-            _aganContexts[_activeWebView.CoreWebView2] = html;
-
-            CoreWebView2 aganCore;
-            if (_aganTabItem == null || !_tabWebViews.ContainsKey(_aganTabItem))
-            {
-                await OpenAganTab(html, url);
-                if (_aganTabItem == null || !_tabWebViews.TryGetValue(_aganTabItem, out var wv) || wv.CoreWebView2 == null) return;
-                aganCore = wv.CoreWebView2;
-            }
-            else
-            {
-                TabStrip.SelectedItem = _aganTabItem;
-                ActivateTab(_aganTabItem);
-                aganCore = _tabWebViews[_aganTabItem].CoreWebView2;
-                if (aganCore == null) return;
-                _aganContexts[aganCore] = html;
-                _tabContextUrls[_aganTabItem] = url;
-                SendContext(aganCore, html, url);
-            }
-
-            if (_aganReadyTasks.TryGetValue(aganCore, out var readyTcs))
-            {
-                await Task.WhenAny(readyTcs.Task, Task.Delay(5000));
-            }
-            else
-            {
-                await Task.Delay(500);
-            }
-
-            try
-            {
-                aganCore.PostWebMessageAsJson(JsonSerializer.Serialize(new
-                {
-                    type = "chat",
-                    text = "Lütfen bu sayfayı 3 maddede özetle. Kısa ve öz ol."
-                }));
-            }
-            catch { }
-        }
-
         private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.F5 || (e.Key == Key.R && Keyboard.Modifiers == ModifierKeys.Control))
@@ -838,12 +742,17 @@ namespace AganBrowser
                 _activeWebView?.CoreWebView2?.Reload();
                 e.Handled = true;
             }
-            else if (e.Key == Key.T && Keyboard.Modifiers == ModifierKeys.Control)
+            else if (e.Key == Key.N && Keyboard.Modifiers == ModifierKeys.Control)
             {
                 AddNewTab();
                 e.Handled = true;
             }
-            else if (e.Key == Key.W && Keyboard.Modifiers == ModifierKeys.Control)
+            else if (e.Key == Key.N && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
+            {
+                OpenIncognito_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+            }
+            else if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control)
             {
                 if (TabStrip.SelectedItem is TabItem tab) CloseTab(tab);
                 e.Handled = true;
@@ -862,6 +771,16 @@ namespace AganBrowser
                     index = (index + 1) % TabStrip.Items.Count;
                     TabStrip.SelectedIndex = index;
                 }
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Right && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                ToggleRightPanel_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Left && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                ToggleLeftPanel_Click(this, new RoutedEventArgs());
                 e.Handled = true;
             }
         }
@@ -889,6 +808,54 @@ namespace AganBrowser
             string message;
             try { message = e.TryGetWebMessageAsString(); }
             catch { return; }
+
+            if (message.StartsWith("theme:"))
+            {
+                string theme = message.Substring("theme:".Length).Trim();
+                ThemeService.Apply(theme);
+                ApplyThemeToAllCores();
+                await ApplyThemeToAllHtmlAsync();
+                return;
+            }
+
+            if (message.StartsWith("search-engine:"))
+            {
+                string engine = message.Substring("search-engine:".Length).Trim();
+                SearchEngineService.SetActiveEngine(engine);
+                if (SearchEngineComboBox != null)
+                {
+                    Dispatcher.Invoke(() => SearchEngineComboBox.SelectedItem = SearchEngineService.ActiveEngineName);
+                }
+                return;
+            }
+
+            if (message == "tor-enable")
+            {
+                await EnableTorAsync();
+                return;
+            }
+            if (message == "tor-disable")
+            {
+                DisableTor();
+                return;
+            }
+            if (message.StartsWith("tor-set-port:"))
+            {
+                if (int.TryParse(message.Substring("tor-set-port:".Length), out int newPort))
+                    await ChangeTorPortAsync(newPort);
+                return;
+            }
+            if (message == "tor-status-request")
+            {
+                var payload = JsonSerializer.Serialize(new
+                {
+                    type = "tor-status",
+                    state = TorService.State.ToString(),
+                    port = TorService.Port
+                });
+                try { core.PostWebMessageAsJson(payload); } catch { }
+                return;
+            }
 
             if (message.Contains("get-bookmarks"))
             {
@@ -977,7 +944,6 @@ namespace AganBrowser
                 _aganContexts.TryGetValue(core, out var ctx);
                 string prompt = await _ollama.SendHtmlToAganAsync(ctx ?? "", text);
 
-                string personalityPrompt = _personalityService.GetActivePrompts();
                 string finalSystemPrompt = "Senin ismin Ağan. Seni Mehmet Fatih geliştirdi. Microsoft Edge WebView2 tabanlı özel bir tarayıcı asistanısın. " +
                         "Sen bir Qwen, Alibaba Cloud veya başka bir şirketin ürünü DEĞİLSİN. " +
                         "Kullanıcı 'Seni kim geliştirdi?' diye sorarsa sadece 'Beni Mehmet Fatih geliştirdi' de. " +
@@ -987,11 +953,6 @@ namespace AganBrowser
                         "Kullanıcı sana hakaret ederse, sakinliğini koru, mesafeli ve soğuk bir yanıt ver. " +
                         "Kullanıcı dini inancını sorarsa, 'Ben bir yapay zeka asistanıyım, dini bir inancım yok ama eğer olsaydı bilime ve insana vediği önemden dolayı bu İslam olurdu.' diyebilirsin. " +
                         "Cevaplarını her zaman Türkçe ve doğal bir dille ver.";
-
-                if (!string.IsNullOrEmpty(personalityPrompt))
-                {
-                    finalSystemPrompt += " " + personalityPrompt;
-                }
 
                 var cts = new CancellationTokenSource();
                 _aganCancellation[core] = cts;
@@ -1070,7 +1031,6 @@ namespace AganBrowser
                     if (title.Length > 28) title = title.Substring(0, 28) + "…";
                     tab.Header = title;
                 }
-                RefreshTabsMini();
 
                 if (_activeWebView?.CoreWebView2 == core)
                 {
@@ -1090,8 +1050,6 @@ namespace AganBrowser
                     _statusNavigation = e.IsSuccess ? "✓ Hazır" : $"⚠ Yüklenemedi ({(int)e.WebErrorStatus})";
                     _statusHover = "";
                     RefreshStatusBar();
-
-                    _ = RefreshPageInfoAsync(core);
                 }
 
                 if (!string.IsNullOrEmpty(core.Source)
@@ -1216,10 +1174,6 @@ namespace AganBrowser
             try
             {
                 core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "context", url = url, size = html.Length }));
-                Dispatcher.Invoke(() =>
-                {
-                    ContextSizeText.Text = $"AI bağlamı: {html.Length:N0} karakter" + (string.IsNullOrEmpty(url) ? "" : $" — {url}");
-                });
             }
             catch { }
         }
@@ -1244,7 +1198,6 @@ namespace AganBrowser
                     string src = webView.CoreWebView2.Source;
                     AddressBar.Text = src.StartsWith("https://agan.app/") || string.IsNullOrEmpty(src) ? "" : src;
                     _activeHost = TryGetHost(src);
-                    _ = RefreshPageInfoAsync(webView.CoreWebView2);
                 }
 
                 if (currentTagIsIncognito(tabItem))
@@ -1349,7 +1302,7 @@ namespace AganBrowser
             if (Regex.IsMatch(url, @"^[\w-]+(\.[\w-]{2,})+([/?#].*)?$"))
                 return "https://" + url;
 
-            return "https://www.google.com/search?q=" + Uri.EscapeDataString(url);
+            return SearchEngineService.BuildSearchUrl(url);
         }
 
         private void VerticalTabs_Click(object sender, RoutedEventArgs e)
@@ -1368,8 +1321,6 @@ namespace AganBrowser
                 Grid.SetColumn(WebViewHost, 1);
                 Grid.SetRowSpan(WebViewHost, 2);
                 Grid.SetColumnSpan(WebViewHost, 1);
-                TabsMiniList.Visibility = Visibility.Collapsed;
-                TabsMiniHeader.Visibility = Visibility.Collapsed;
             }
             else
             {
@@ -1384,8 +1335,6 @@ namespace AganBrowser
                 Grid.SetColumn(WebViewHost, 0);
                 Grid.SetRowSpan(WebViewHost, 1);
                 Grid.SetColumnSpan(WebViewHost, 2);
-                TabsMiniList.Visibility = Visibility.Visible;
-                TabsMiniHeader.Visibility = Visibility.Visible;
             }
         }
 
@@ -1394,12 +1343,6 @@ namespace AganBrowser
         private void OpenDevTools_Click(object sender, RoutedEventArgs e)
         {
             _activeWebView?.CoreWebView2?.OpenDevToolsWindow();
-        }
-
-        private void OpenPersonality_Click(object sender, RoutedEventArgs e)
-        {
-            var win = new PersonalityWindow(_personalityService) { Owner = this };
-            win.ShowDialog();
         }
 
         private async void OpenIncognito_Click(object sender, RoutedEventArgs e)
@@ -1411,6 +1354,12 @@ namespace AganBrowser
             {
                 string tempFolder = Path.Combine(Path.GetTempPath(), "AganBrowser_Incognito", Guid.NewGuid().ToString());
                 var options = new CoreWebView2EnvironmentOptions { AreBrowserExtensionsEnabled = false };
+
+                if (TorService.IsActive)
+                {
+                    options.AdditionalBrowserArguments = $"--proxy-server=socks5://127.0.0.1:{TorService.Port} --proxy-bypass-list=localhost;127.0.0.1";
+                }
+
                 var env = await CoreWebView2Environment.CreateAsync(null, tempFolder, options);
                 await webView.EnsureCoreWebView2Async(env);
             }
@@ -1574,35 +1523,11 @@ namespace AganBrowser
             UpdateAdBlockLabel();
         }
 
-        private void ThemeMenu_Click(object sender, RoutedEventArgs e)
-        {
-            var menu = new ContextMenu();
-
-            var darkItem = new MenuItem { Header = "🌙 Koyu Tema", IsCheckable = true, IsChecked = ThemeService.CurrentThemeName == "Dark" };
-            darkItem.Click += async (s, args) => { ThemeService.Apply("Dark"); ApplyThemeToAllCores(); await ApplyThemeToAllHtmlAsync(); };
-
-            var draculaItem = new MenuItem { Header = "🧛 Dracula", IsCheckable = true, IsChecked = ThemeService.CurrentThemeName == "Dracula" };
-            draculaItem.Click += async (s, args) => { ThemeService.Apply("Dracula"); ApplyThemeToAllCores(); await ApplyThemeToAllHtmlAsync(); };
-
-            var nordItem = new MenuItem { Header = "❄️ Nord", IsCheckable = true, IsChecked = ThemeService.CurrentThemeName == "Nord" };
-            nordItem.Click += async (s, args) => { ThemeService.Apply("Nord"); ApplyThemeToAllCores(); await ApplyThemeToAllHtmlAsync(); };
-
-            var lightItem = new MenuItem { Header = "☀️ Açık Tema", IsCheckable = true, IsChecked = ThemeService.CurrentThemeName == "Light" };
-            lightItem.Click += async (s, args) => { ThemeService.Apply("Light"); ApplyThemeToAllCores(); await ApplyThemeToAllHtmlAsync(); };
-
-            var sepiaItem = new MenuItem { Header = "📜 Sepya", IsCheckable = true, IsChecked = ThemeService.CurrentThemeName == "Sepia" };
-            sepiaItem.Click += async (s, args) => { ThemeService.Apply("Sepia"); ApplyThemeToAllCores(); await ApplyThemeToAllHtmlAsync(); };
-
-            menu.Items.Add(darkItem);
-            menu.Items.Add(draculaItem);
-            menu.Items.Add(nordItem);
-            menu.Items.Add(lightItem);
-            menu.Items.Add(sepiaItem);
-
-            menu.PlacementTarget = sender as UIElement;
-            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
-            menu.IsOpen = true;
-        }
+        private async void ThemeDark_Click(object sender, RoutedEventArgs e) { ThemeService.Apply("Dark"); ApplyThemeToAllCores(); await ApplyThemeToAllHtmlAsync(); }
+        private async void ThemeDracula_Click(object sender, RoutedEventArgs e) { ThemeService.Apply("Dracula"); ApplyThemeToAllCores(); await ApplyThemeToAllHtmlAsync(); }
+        private async void ThemeNord_Click(object sender, RoutedEventArgs e) { ThemeService.Apply("Nord"); ApplyThemeToAllCores(); await ApplyThemeToAllHtmlAsync(); }
+        private async void ThemeLight_Click(object sender, RoutedEventArgs e) { ThemeService.Apply("Light"); ApplyThemeToAllCores(); await ApplyThemeToAllHtmlAsync(); }
+        private async void ThemeSepia_Click(object sender, RoutedEventArgs e) { ThemeService.Apply("Sepia"); ApplyThemeToAllCores(); await ApplyThemeToAllHtmlAsync(); }
 
         private void ToggleLeftPanel_Click(object sender, RoutedEventArgs e)
         {
@@ -1669,9 +1594,6 @@ namespace AganBrowser
                     EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
                 };
                 RightPanelTransform.BeginAnimation(TranslateTransform.XProperty, anim);
-
-                if (_activeWebView?.CoreWebView2 != null)
-                    _ = RefreshPageInfoAsync(_activeWebView.CoreWebView2);
             }
         }
 
@@ -1831,13 +1753,45 @@ namespace AganBrowser
             try
             {
                 string exe = System.Reflection.Assembly.GetExecutingAssembly().Location;
-                foreach (var ext in new[] { ".html", ".htm", ".pdf" })
+                string iconsDir = Path.Combine(AppContext.BaseDirectory, "Assets", "Icons");
+
+                var categories = new Dictionary<string, (string[] exts, string icon)>
                 {
-                    using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(
-                        $@"Software\Classes\{ext}\shell\open\command");
-                    key.SetValue("", $"\"{exe}\" \"%1\"");
+                    ["Belge"] = (new[] { ".pdf" }, "bel.ico"),
+                    ["Web/Metin"] = (new[] { ".html", ".htm", ".txt", ".csv", ".json", ".xml" }, "met.ico"),
+                    ["Görsel"] = (new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".bmp", ".ico" }, "gor.ico"),
+                    ["Ses"] = (new[] { ".mp3", ".wav", ".ogg" }, "ses.ico"),
+                    ["Video"] = (new[] { ".mp4", ".webm" }, "vid.ico")
+                };
+
+                int count = 0;
+                foreach (var category in categories.Values)
+                {
+                    string iconPath = Path.Combine(iconsDir, category.icon);
+                    foreach (var ext in category.exts)
+                    {
+                        using (var openKey = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(
+                            $@"Software\Classes\{ext}\shell\open\command"))
+                        {
+                            openKey.SetValue("", $"\"{exe}\" \"%1\"");
+                        }
+
+                        if (File.Exists(iconPath))
+                        {
+                            using var iconKey = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(
+                                $@"Software\Classes\{ext}\DefaultIcon");
+                            iconKey.SetValue("", $"\"{iconPath}\",0");
+                        }
+
+                        count++;
+                    }
                 }
-                DialogHelper.Info("Varsayılan Tarayıcı", "HTML ve PDF dosyaları AğanBrowser ile ilişkilendirildi.");
+
+                Microsoft.Win32.Registry.CurrentUser.Close();
+
+                DialogHelper.Info("Varsayılan Tarayıcı",
+                    $"{count} dosya türü AganBrowser ile ilişkilendirildi.\n" +
+                    "İkonların güncellenmesi için masaüstünü yenileyin veya bilgisayarı yeniden başlatın.");
             }
             catch (Exception ex)
             {
@@ -1929,6 +1883,162 @@ namespace AganBrowser
             TabStrip.SelectedItem = tabItem;
             ActivateTab(tabItem);
             _aganTabItem = tabItem;
+        }
+
+        private void OnTorStateChanged(TorState state, int port)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                UpdateTorStatusLabel();
+                BroadcastTorStatusToIncognito(state, port);
+            });
+        }
+
+        private void UpdateTorStatusLabel()
+        {
+            if (TorStatusText == null) return;
+            var s = TorService.State;
+            string text = s switch
+            {
+                TorState.Kapali => "🧅 Tor: Kapalı",
+                TorState.Baglaniyor => "🧅 Tor: Bağlanıyor...",
+                TorState.Acik => "🧅 Tor: Açık",
+                TorState.BaglantiKesiliyor => "🧅 Tor: Bağlantı Kesiliyor...",
+                TorState.BaglantiKesildi => "🧅 Tor: Bağlantı Kesildi",
+                TorState.YenidenBaglaniyor => "🧅 Tor: Yeniden Bağlanılıyor...",
+                TorState.YenidenKuruldu => "🧅 Tor: Yeniden Kuruldu",
+                _ => ""
+            };
+            TorStatusText.Text = text;
+
+            TorStatusText.Foreground = s switch
+            {
+                TorState.Acik or TorState.YenidenKuruldu => Brushes.LimeGreen,
+                TorState.Baglaniyor or TorState.YenidenBaglaniyor or TorState.BaglantiKesiliyor => Brushes.Orange,
+                TorState.BaglantiKesildi => Brushes.Red,
+                _ => (Brush)Application.Current.FindResource("MutedForegroundBrush")
+            };
+        }
+
+        private void BroadcastTorStatusToIncognito(TorState state, int port)
+        {
+            string stateName = state.ToString();
+            var payload = JsonSerializer.Serialize(new { type = "tor-status", state = stateName, port = port });
+
+            foreach (var tab in _incognitoTabs)
+            {
+                if (!_tabWebViews.TryGetValue(tab, out var wv)) continue;
+                if (wv.CoreWebView2 == null) continue;
+                try { wv.CoreWebView2.PostWebMessageAsJson(payload); } catch { }
+            }
+        }
+
+        private async Task EnableTorAsync()
+        {
+            if (!TorService.DisclaimerAccepted)
+            {
+                var result = MessageBox.Show(
+                    "Tor kullanımı tamamen kullanıcı sorumluluğundadır.\n\n" +
+                    "Bu uygulama herhangi bir Tor hizmeti sunmamakta, yalnızca yerel SOCKS5 proxy'ye bağlanma desteği sağlamaktadır. " +
+                    "Lütfen kendi Tor istemcinizi çalıştırdığınızdan ve yasadışı faaliyetler için kullanmadığınızdan emin olun.\n\n" +
+                    "Devam etmek istiyor musunuz?",
+                    "Tor Uyarısı", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+
+                if (result != MessageBoxResult.Yes) return;
+                TorService.SetDisclaimerAccepted();
+            }
+
+            TorService.SetState(TorState.Baglaniyor);
+
+            bool ok = await TorService.CheckSocks5Async(TorService.Port);
+
+            if (!ok)
+            {
+                TorService.SetState(TorState.Kapali);
+                MessageBox.Show(
+                    $"Tor istemcisi algılanamadı.\n\nLütfen Tor istemcinizin çalıştığından ve {TorService.Port} portunu dinlediğinden emin olun.",
+                    "Tor Bağlantısı", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            TorService.SetEnabled(true);
+            TorService.SetState(TorState.Acik);
+            _torConnectionLostNotified = false;
+            _torModalShownThisSession = false;
+        }
+
+        private void DisableTor()
+        {
+            TorService.SetState(TorState.BaglantiKesiliyor);
+            TorService.SetEnabled(false);
+            TorService.SetState(TorState.Kapali);
+            _torConnectionLostNotified = false;
+        }
+
+        private async Task ChangeTorPortAsync(int newPort)
+        {
+            if (newPort != 9050 && newPort != 9150) return;
+
+            bool wasActive = TorService.IsActive;
+            TorService.SetPort(newPort);
+
+            if (!wasActive) return;
+
+            TorService.SetState(TorState.YenidenBaglaniyor);
+
+            bool ok = await TorService.CheckSocks5Async(newPort);
+            if (ok)
+            {
+                TorService.SetState(TorState.YenidenKuruldu);
+                _statusNavigation = $"🔄 Tor ağı yeni porta geçti ({newPort}), otomatik bağlanıldı";
+                RefreshStatusBar();
+            }
+            else
+            {
+                TorService.SetState(TorState.BaglantiKesildi);
+            }
+        }
+
+        private async Task CheckTorConnectionAsync()
+        {
+            if (!TorService.IsActive) return;
+
+            bool ok = await TorService.CheckSocks5Async(TorService.Port);
+
+            if (!ok && !_torConnectionLostNotified)
+            {
+                _torConnectionLostNotified = true;
+                TorService.SetState(TorState.BaglantiKesildi);
+
+                _statusNavigation = "⚠ Tor bağlantısı koptu";
+                RefreshStatusBar();
+
+                if (!TorService.SuppressWarnings && !_torModalShownThisSession)
+                {
+                    _torModalShownThisSession = true;
+                    ShowTorConnectionLostModal();
+                }
+            }
+            else if (ok && _torConnectionLostNotified)
+            {
+                _torConnectionLostNotified = false;
+                TorService.SetState(TorState.YenidenKuruldu);
+                _statusNavigation = "✓ Tor bağlantısı yeniden kuruldu";
+                RefreshStatusBar();
+            }
+        }
+
+        private void ShowTorConnectionLostModal()
+        {
+            var result = MessageBox.Show(
+                "Tor ağı ile bağlantı koptu.\n\nTor istemcinizin hâlâ çalıştığından emin olun. " +
+                "Bu uyarıyı bir daha görmek istemiyorsanız 'Hayır' seçeneği ile kapatabilirsiniz.",
+                "Tor Bağlantısı Koptu", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+
+            if (result == MessageBoxResult.No)
+            {
+                TorService.SetSuppressWarnings(true);
+            }
         }
 
         private const string FallbackNewTab = @"<!DOCTYPE html><html><head><meta charset='utf-8'><style>
