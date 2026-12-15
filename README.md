@@ -1,6 +1,7 @@
 # 🌐 AğanBrowser
 
 > *Verilerinizi satmayan, tamamen yerel yapay zeka ile çalışan, açık kaynaklı Türk tarayıcısı.*
+> *İndirme linki: https://kosmo471.github.io/AganWizard/ *
 
 ⚖️ **Bu uygulamayı kullanarak [Kullanıcı ve Hizmet Politikalarını](#kullanıcı-ve-hizmet-politikaları) kabul etmiş sayılırsınız.**
 
