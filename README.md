@@ -546,6 +546,3 @@ AğanBrowser'ı kullanmadan önce lütfen bu politikaları okuyun. **Bu uygulama
 * Herhangi bir hata, öneri veya güvenlik açığı bildirimi için bize ulaşabilirsiniz:
 * ✉️ **E-posta:** `mehmet.fatih.yildirimm@gmail.com`
 * 🐛 **GitHub Issues:** [Sorun Bildir](https://github.com/KOSMO471/Agan-Browser/issues)
-
-# 4. Çalıştır
-run.bat
