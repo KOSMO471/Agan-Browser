@@ -514,17 +514,11 @@ Bu sürümde odak noktamız, tarayıcının arka planında çalışan reklam ve 
 
 ### Kurulum
 
-```bash
-# 1. Repoyu klonla
-git clone https://github.com/KOSMO471/Agan-Browser.git
-cd Agan-Browser
+AğanBrowser'ı kurmak için komut satırı kullanmana gerek yok; indirme sayfası üzerinden sana uygun seçeneği seçebilirsin:
 
-# 2. Bir Ollama modeli indir (AI için)
-ollama pull qwen2.5-coder:7b
+- **İndirme ve Kurulum Seçenekleri:** [AganWizard İndirme Sayfası](https://kosmo471.github.io/AganWizard/) üzerinden **Çevrimdışı Kurulum**, **Kurulumsuz (Portable) ZIP** veya **Çevrimiçi Kurulum Sihirbazı** paketlerinden birini indirebilirsin.
+- **Kaynak Kod ve Sürümler:** Kaynak kodlara ve tüm sürümlere [GitHub Releases](https://github.com/KOSMO471/Agan-Browser/releases) üzerinden ulaşabilirsin.
 
-# 3. Derle
-build.bat
-```
 ---
 ## ⚖️ Kullanıcı ve Hizmet Politikaları
 
